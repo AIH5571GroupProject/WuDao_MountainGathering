@@ -21,6 +21,10 @@
     3: { duration: 60, maxHp: 520, isFinal: true, redChance: 0.42, telegraph: 0.50, idleMin: 0.48, idleSpan: 0.34, guardChance: 0.42 }
   };
 
+  var INTRO_DURATION = 60;
+  var INTRO_SCENE_DURATION = 12;
+  var INTRO_STAMP_TIMES = [1.5, 3.8, 6.2, 8.4];
+  var INTRO_BEAT_CADENCE = 1.1;
   var ACT1_DURATION = 30;
   var REST_DURATION = 6;
   var FLOW_THRESHOLD = 25;
@@ -31,6 +35,13 @@
 
   function formatMMSS(sec) {
     var s = Math.max(0, Math.ceil(sec));
+    var m = Math.floor(s / 60);
+    var r = s % 60;
+    return (m < 10 ? '0' : '') + m + ':' + (r < 10 ? '0' : '') + r;
+  }
+
+  function formatIntroMMSS(sec) {
+    var s = Math.max(0, Math.min(INTRO_DURATION, Math.floor(sec)));
     var m = Math.floor(s / 60);
     var r = s % 60;
     return (m < 10 ? '0' : '') + m + ':' + (r < 10 ? '0' : '') + r;
@@ -52,12 +63,24 @@
       btnJumpToggle: $('btn-jump-toggle'),
       jumpMenu: $('jump-menu'),
       jumpMenuTitle: $('jump-menu-title'),
+      jumpIntro: $('jump-opt-intro'),
       jumpPrologue: $('jump-opt-prologue'),
       jumpAct1: $('jump-opt-act1'),
       jumpR1: $('jump-opt-r1'),
       jumpR2: $('jump-opt-r2'),
       jumpR3: $('jump-opt-r3'),
       jumpEpilogue: $('jump-opt-epilogue'),
+      introOverlay: $('intro-overlay'),
+      introChapterTag: $('intro-chapter-tag'),
+      introSceneTag: $('intro-scene-tag'),
+      introSceneCount: $('intro-scene-count'),
+      introCaptionRibbon: $('intro-caption-ribbon'),
+      introCaption1: $('intro-caption-1'),
+      introCaption2: $('intro-caption-2'),
+      introTimer: $('intro-timer'),
+      introProgressFill: $('intro-progress-fill'),
+      introPips: $('intro-pips'),
+      btnSkipIntro: $('btn-skip-intro'),
       hud: $('hud'),
       playerNameLabel: $('player-name-label'),
       playerResolveKind: $('player-resolve-kind'),
@@ -178,7 +201,7 @@
 
   EchoBoxingEngine.prototype._createInitialState = function () {
     return {
-      phase: 'PROLOGUE', // PROLOGUE | CALIB | ACT1 | ACT2 | REST | EPILOGUE
+      phase: 'PROLOGUE', // PROLOGUE | INTRO | CALIB | ACT1 | ACT2 | REST | EPILOGUE
       clock: 0,
       sessionElapsed: 0,
       reducedMotion: this.reducedMotion,
@@ -188,6 +211,17 @@
       hitstopTimer: 0,
       slowMoTimer: 0,
       hurtFlash: 0,
+
+      // 60s Ink-Wash Intro Film (English Subtitles & Voiceover)
+      intro: {
+        elapsed: 0,
+        sceneIndex: 0,
+        stampsTriggered: 0,
+        beatStep: 0,
+        nextBeatAt: 24 + INTRO_BEAT_CADENCE,
+        voicePlayedScene: -1,
+        stamps: this.tEn('introS1Stamps')
+      },
 
       // Calibration
       calib: {
@@ -286,6 +320,10 @@
 
   EchoBoxingEngine.prototype.t = function (key, vars) {
     return I18N.t(this.lang, key, vars);
+  };
+
+  EchoBoxingEngine.prototype.tEn = function (key, vars) {
+    return I18N.t('en', key, vars);
   };
 
   EchoBoxingEngine.prototype._scheduleTimeout = function (fn, ms) {
@@ -413,12 +451,15 @@
     d.btnMotion.textContent = this.reducedMotion ? this.t('motionReduced') : this.t('motionNormal');
     d.btnJumpToggle.textContent = this.t('jumpBtn') + ' ▾';
     d.jumpMenuTitle.textContent = this.t('jumpTitle');
+    d.jumpIntro.textContent = this.t('jumpIntro');
     d.jumpPrologue.textContent = this.t('jumpPrologue');
     d.jumpAct1.textContent = this.t('jumpAct1');
     d.jumpR1.textContent = this.t('jumpR1');
     d.jumpR2.textContent = this.t('jumpR2');
     d.jumpR3.textContent = this.t('jumpR3');
     d.jumpEpilogue.textContent = this.t('jumpEpilogue');
+    d.introChapterTag.textContent = this.tEn('introChapterTag');
+    d.btnSkipIntro.textContent = this.tEn('introSkipBtn');
 
     d.playerNameLabel.textContent = this.t('playerLabel');
     d.playerResolveKind.textContent = this.t('resolveLabel');
@@ -478,6 +519,10 @@
     d.btnReplay.textContent = this.t('replayBtn');
     d.btnBack.textContent = this.t('backBtn');
 
+    if (this.state.intro) {
+      this.state.intro.stamps = this.tEn('introS1Stamps');
+    }
+    if (this.state.phase === 'INTRO') this._updateIntroUI(true);
     if (this.state.phase === 'REST') this._refreshRestCopy();
     if (this.state.phase === 'EPILOGUE') this._renderEpilogue();
     if (this.state.bagCue && !this.state.bagCue.resolved) {
@@ -609,11 +654,12 @@
     var p = this.state.phase;
     var d = this.dom;
     d.prologueOverlay.classList.toggle('hidden', p !== 'PROLOGUE');
+    d.introOverlay.classList.toggle('hidden', p !== 'INTRO');
     d.calibPanel.classList.toggle('hidden', p !== 'CALIB');
     d.restOverlay.classList.toggle('hidden', p !== 'REST');
     d.epilogueOverlay.classList.toggle('hidden', p !== 'EPILOGUE');
-    d.hud.classList.toggle('hidden', p === 'PROLOGUE' || p === 'EPILOGUE');
-    d.bottomBar.classList.toggle('hidden', p === 'PROLOGUE' || p === 'EPILOGUE' || p === 'REST');
+    d.hud.classList.toggle('hidden', p === 'PROLOGUE' || p === 'INTRO' || p === 'EPILOGUE');
+    d.bottomBar.classList.toggle('hidden', p === 'PROLOGUE' || p === 'INTRO' || p === 'EPILOGUE' || p === 'REST');
     d.hudOpponent.classList.toggle('hidden', p !== 'ACT2' && p !== 'REST');
     d.hudRhythm.classList.toggle('hidden', p !== 'ACT1');
     if (p !== 'ACT2') {
@@ -647,11 +693,141 @@
     this.audio.setEnabled(this.soundEnabled);
     this.audio.startAmbient();
     this.state = this._createInitialState();
+    this.enterIntro();
+  };
+
+  EchoBoxingEngine.prototype.replayExperience = function () {
+    this._clearAllTimeouts();
+    this.audio.init();
+    this.audio.setEnabled(this.soundEnabled);
+    this.audio.startAmbient();
+    this.state = this._createInitialState();
     this.enterCalibration();
+  };
+
+  EchoBoxingEngine.prototype._introVoiceScript = function (sceneIdx) {
+    var sNum = sceneIdx + 1;
+    return this.tEn('introS' + sNum + 'Line1') + ' ' + this.tEn('introS' + sNum + 'Line2');
+  };
+
+  EchoBoxingEngine.prototype.enterIntro = function () {
+    this._clearAllTimeouts();
+    this.audio.stopIntroVoice();
+    this.audio.preloadIntroVoice();
+    this.state.phase = 'INTRO';
+    this.state.flowActive = false;
+    this.state.slowMoTimer = 0;
+    this.state.intro = {
+      elapsed: 0,
+      sceneIndex: 0,
+      stampsTriggered: 0,
+      beatStep: 0,
+      nextBeatAt: 24 + INTRO_BEAT_CADENCE,
+      voicePlayedScene: 0,
+      stamps: this.tEn('introS1Stamps')
+    };
+    this._resetPlayer(true);
+    this._syncOverlays();
+    this._updateIntroUI(true);
+    this.audio.playIntroSceneCue(0);
+    // Start Scene 0 voiceover synchronously inside user click gesture for reliable autoplay
+    this.audio.playIntroVoice(0, this._introVoiceScript(0));
+  };
+
+  EchoBoxingEngine.prototype.skipIntro = function () {
+    if (this.state.phase !== 'INTRO') return;
+    this.audio.stopIntroVoice();
+    this.enterCalibration();
+  };
+
+  EchoBoxingEngine.prototype._updateIntro = function (dt) {
+    var intro = this.state.intro;
+    intro.elapsed = Math.min(INTRO_DURATION, intro.elapsed + dt);
+
+    var nextScene = Math.min(4, Math.floor(intro.elapsed / INTRO_SCENE_DURATION));
+    if (nextScene !== intro.sceneIndex) {
+      intro.sceneIndex = nextScene;
+      this.audio.playIntroSceneCue(nextScene);
+      this._updateIntroUI(true);
+    }
+
+    // Trigger each subsequent scene's English voiceover 0.35s into the scene
+    var sceneSec = intro.elapsed - intro.sceneIndex * INTRO_SCENE_DURATION;
+    if (intro.voicePlayedScene < intro.sceneIndex && sceneSec >= 0.35) {
+      intro.voicePlayedScene = intro.sceneIndex;
+      this.audio.playIntroVoice(intro.sceneIndex, this._introVoiceScript(intro.sceneIndex));
+    }
+
+    // Scene 0 subtle woodblock seal stamp knocks
+    if (intro.sceneIndex === 0) {
+      while (
+        intro.stampsTriggered < INTRO_STAMP_TIMES.length &&
+        intro.elapsed >= INTRO_STAMP_TIMES[intro.stampsTriggered]
+      ) {
+        intro.stampsTriggered += 1;
+        this.audio.playIntroStampKnock();
+      }
+    }
+
+    // Scene 2 (24-36s) rhythmic speed-bag cadence pulse accents
+    if (intro.sceneIndex === 2 && intro.elapsed >= intro.nextBeatAt && intro.elapsed < 35.8) {
+      this.audio.playIntroBeatPulse(intro.beatStep);
+      intro.beatStep += 1;
+      intro.nextBeatAt += INTRO_BEAT_CADENCE;
+    }
+
+    this._updateIntroUI(false);
+
+    if (intro.elapsed >= INTRO_DURATION) {
+      this.audio.stopIntroVoice();
+      this.enterCalibration();
+    }
+  };
+
+  EchoBoxingEngine.prototype._updateIntroUI = function (refreshText) {
+    var intro = this.state.intro;
+    var d = this.dom;
+    if (!intro || !d.introOverlay) return;
+
+    var sceneIdx = intro.sceneIndex;
+    var sceneSec = intro.elapsed - sceneIdx * INTRO_SCENE_DURATION;
+    var pct = clamp((intro.elapsed / INTRO_DURATION) * 100, 0, 100);
+
+    d.introTimer.textContent = formatIntroMMSS(intro.elapsed) + ' / 01:00';
+    d.introProgressFill.style.width = pct.toFixed(2) + '%';
+
+    if (d.introPips && d.introPips.children) {
+      var pips = d.introPips.children;
+      for (var i = 0; i < pips.length; i++) {
+        pips[i].classList.toggle('passed', i < sceneIdx);
+        pips[i].classList.toggle('active', i === sceneIdx);
+      }
+    }
+
+    // Gentle subtitle fade envelope at scene transitions
+    if (d.introCaptionRibbon) {
+      var capAlpha = 1;
+      if (!this.reducedMotion) {
+        if (sceneSec < 0.35) capAlpha = clamp(sceneSec / 0.35, 0, 1);
+        else if (sceneIdx < 4 && sceneSec > 11.45) capAlpha = clamp((12 - sceneSec) / 0.55, 0, 1);
+      }
+      d.introCaptionRibbon.style.opacity = capAlpha.toFixed(2);
+    }
+
+    if (refreshText) {
+      var sNum = sceneIdx + 1;
+      d.introChapterTag.textContent = this.tEn('introChapterTag');
+      d.introSceneTag.textContent = this.tEn('introS' + sNum + 'Tag');
+      d.introSceneCount.textContent = this.tEn('introSceneCount', { cur: sNum });
+      d.introCaption1.textContent = this.tEn('introS' + sNum + 'Line1');
+      d.introCaption2.textContent = this.tEn('introS' + sNum + 'Line2');
+      d.btnSkipIntro.textContent = this.tEn('introSkipBtn');
+    }
   };
 
   EchoBoxingEngine.prototype.enterCalibration = function () {
     this._clearAllTimeouts();
+    this.audio.stopIntroVoice();
     this.state.phase = 'CALIB';
     this.state.flowActive = false;
     this.state.slowMoTimer = 0;
@@ -779,8 +955,11 @@
     this.audio.init();
     this.audio.setEnabled(this.soundEnabled);
     this.audio.startAmbient();
+    this.audio.stopIntroVoice();
     this._toggleJumpMenu(false);
-    if (target === 'prologue') {
+    if (target === 'intro') {
+      this.enterIntro();
+    } else if (target === 'prologue') {
       this.enterCalibration();
     } else if (target === 'act1') {
       this.enterAct1();
@@ -1701,7 +1880,10 @@
     }
 
     // Phase-specific updates
-    if (st.phase === 'CALIB') {
+    if (st.phase === 'INTRO') {
+      this._updateIntro(dt);
+      return;
+    } else if (st.phase === 'CALIB') {
       if (pl.guarding && !st.calib.guardDone) {
         st.calib.guardHold += dt;
         if (st.calib.guardHold >= 0.4) {
@@ -1836,6 +2018,15 @@
       }
       if (self.paused) return;
       var p = self.state.phase;
+      if (p === 'INTRO') {
+        if (e.code === 'Space' || e.code === 'Enter') {
+          e.preventDefault();
+          if (!e.repeat && self.state.intro && self.state.intro.elapsed >= 0.6) {
+            self.skipIntro();
+          }
+        }
+        return;
+      }
       if (p !== 'CALIB' && p !== 'ACT1' && p !== 'ACT2') return;
 
       if (e.code === 'Space' || e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
@@ -1890,9 +2081,10 @@
 
     // Buttons & Utility Bar
     this._on(d.btnStart, 'click', function () { self.startExperience(); });
+    this._on(d.btnSkipIntro, 'click', function () { self.skipIntro(); });
     this._on(d.btnSkipWarmup, 'click', function () { self.enterAct1(); });
     this._on(d.btnRestReady, 'click', function () { self.enterRound(self.state.restNextRound); });
-    this._on(d.btnReplay, 'click', function () { self.startExperience(); });
+    this._on(d.btnReplay, 'click', function () { self.replayExperience(); });
     this._on(d.btnBack, 'click', function () {
       if (!Bridge.exit()) {
         self._clearAllTimeouts();

@@ -36,6 +36,7 @@
     this.h = 600;
     this.dpr = 1;
     this.paperCache = null;
+    this.introRenderer = global.EchoIntroRenderer ? new global.EchoIntroRenderer() : null;
 
     // Pre-seeded deterministic bamboo stalk layouts (left & right edges)
     this.bambooStalks = [
@@ -104,6 +105,12 @@
     var w = this.w;
     var h = this.h;
     var reduced = !!state.reducedMotion;
+
+    if (state.phase === 'INTRO' && this.introRenderer) {
+      this.introRenderer.render(ctx, w, h, this.dpr, state.intro, this.paperCache, reduced);
+      return;
+    }
+
     var sc = clamp(Math.min(w / 980, h / 680), 0.58, 1.24);
 
     ctx.save();
@@ -1326,6 +1333,7 @@
   };
 
   EchoRenderer.prototype.dispose = function () {
+    this.introRenderer = null;
     this.paperCache = null;
     this.ctx = null;
     this.canvas = null;
