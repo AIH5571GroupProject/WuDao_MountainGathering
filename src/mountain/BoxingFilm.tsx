@@ -72,7 +72,7 @@ varying float vDensity;
 varying float vFocus;
 void main() {
   float fog = smoothstep(4.5, 21., vDepth);
-  float clarity = uClarity * mix((.56 + .44 * vFocus) * (1. - fog * .50), 1., uSoft);
+  float clarity = uClarity * mix((.76 + .24 * vFocus) * (1. - fog * .27), 1., uSoft);
   float alpha = .84 * (1. - fog * .52);
   if (uSoft > .5) {
     vec2 center = gl_PointCoord * 2. - 1.;
@@ -91,9 +91,9 @@ function boxingMaterial({ opacity, clarity, spread, radius, pixelDensity = 1, dr
     vertexShader: vertex, fragmentShader: fragment, transparent: true, depthWrite: false, vertexColors: true,
     uniforms: {
       uDpr: { value: 1 }, uScatter: { value: 0 }, uVisibility: { value: 0 }, uTime: { value: 0 },
-      uOpacity: { value: opacity }, uClarity: { value: clarity }, uSpread: { value: spread },
+      uOpacity: { value: soft ? opacity * .45 : opacity * 1.18 }, uClarity: { value: clarity }, uSpread: { value: spread },
       uDrift: { value: drift }, uSoft: { value: Number(soft) },
-      uRadiusScale: { value: radius }, uPixelDensity: { value: pixelDensity }, uMist: { value: new Color('#4e5045') },
+      uRadiusScale: { value: radius }, uPixelDensity: { value: pixelDensity }, uMist: { value: new Color('#d7ddca') },
     },
   });
 }

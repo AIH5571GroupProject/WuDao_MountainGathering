@@ -45,12 +45,11 @@ export function ExperiencePortal({ definition, context, onClose }: { definition:
   const props: ExperienceProps = { ...context, paused, onExit: onClose, onComplete: complete };
   const isSumo = definition.id === 'sumo';
   const isBoxing = definition.id === 'boxing';
-  const isTraining = isSumo || isBoxing;
   const exitLabel = isSumo ? tx('退出相扑', 'Exit Sumo') : isBoxing ? tx('退出拳击', 'Exit Boxing') : tx('退出体验 · 返回篇章', 'Leave experience · Back to chapter');
-  return <section className={isTraining ? 'game-portal training-game-portal' : 'game-portal'} role="dialog" aria-modal="true" aria-label={definition.title[context.language]}>
-    <div className="game-toolbar"><button className={isTraining ? 'journey-button' : undefined} ref={close} onClick={onClose}><span className="game-back-arrow" aria-hidden="true">←</span> {exitLabel}</button>
+  return <section className="game-portal training-game-portal" role="dialog" aria-modal="true" aria-label={definition.title[context.language]}>
+    <div className="game-toolbar"><button className="journey-button" ref={close} onClick={onClose}><span className="game-back-arrow" aria-hidden="true">←</span> {exitLabel}</button>
       <span className="game-toolbar-title">{definition.number} / {definition.title[context.language]}</span>
-      {url && <a href={url} target="_blank" rel="noopener noreferrer">{tx('独立窗口', 'Open separately')} ↗</a>}
+
     </div>
     {isBoxing && !entry && <div className="boxing-reserved">
       <div className="boxing-reserved-card">

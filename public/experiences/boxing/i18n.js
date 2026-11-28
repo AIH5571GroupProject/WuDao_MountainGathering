@@ -48,7 +48,7 @@
       calibSub: '随山风校准你的拳架，完成四项起势即入回声拍',
       calibStep1: '向左闪步 · 按 A 或 ←',
       calibStep2: '向右闪步 · 按 D 或 →',
-      calibStep3: '刺拳直拳 · 按 J 与 K（或左右键）',
+      calibStep3: '刺拳直拳 · 按 J 与 K（或鼠标左右键）',
       calibStep4: '双臂抱架 · 长按 Space 守住中线',
       calibShort1: '左闪',
       calibShort2: '右闪',

@@ -8,6 +8,7 @@ import { KendoPreparation } from './mountain/KendoPreparation';
 import { kendoShots } from './mountain/kendoShots';
 import { TrainingPreparation } from './mountain/TrainingPreparation';
 import { isTrainingFilm, trainingFilms } from './mountain/trainingFilm';
+import { chapterGuides } from './mountain/chapterGuides';
 import { WingbronePortal } from './mountain/WingbronePortal';
 
 const MountainWorld = lazy(() => import('./mountain/MountainWorld'));
@@ -34,12 +35,15 @@ export default function MountainApp() {
   const [kendoShot, setKendoShot] = useState(0), [kendoPaused, setKendoPaused] = useState(calm);
   const [filmShot, setFilmShot] = useState(0), [filmReadyShot, setFilmReadyShot] = useState(0), [filmPaused, setFilmPaused] = useState(calm);
   const restoreFilmFocus = useRef(false);
-  const [sparring, setSparring] = useState(true), [sound, setSound] = useState(false), [help, setHelp] = useState(false);
+  const [sparring, setSparring] = useState(true), [help, setHelp] = useState(false);
+  const sound = false;
   const [ready, setReady] = useState(false), [error, setError] = useState(''), [progress, setProgress] = useState(0);
   const [command, setCommand] = useState<CameraCommand>({ kind: 'reset', sequence: 0 });
   const hoverRef = useRef<ArenaId | null>(null), intentRef = useRef<ArenaId | null>(null);
   const arena = mountainArenas.find((a) => a.id === activeId) ?? null;
   const experience = activeId && activeId !== 'kendo' ? arenaExperiences[activeId] : null;
+  const guide = activeId && activeId in chapterGuides ? chapterGuides[activeId as keyof typeof chapterGuides] : null;
+  useEffect(() => { document.documentElement.lang = language === 'zh' ? 'zh-CN' : 'en'; }, [language]);
   const pageIntent = useRef<'details' | 'game'>('details');
   const kendoPreparation = phase === 'details' && activeId === 'kendo';
   const filmId = isTrainingFilm(activeId) ? activeId : null;
@@ -118,10 +122,10 @@ export default function MountainApp() {
 
   useEffect(() => {
     const duration = kendoShots[kendoShot].duration;
-    if (!kendoPreparation || kendoPaused || !duration) return;
+    if (!kendoPreparation || kendoPaused || calm || !duration) return;
     const timer = window.setTimeout(() => setKendoShot(shot => shot + 1), duration);
     return () => window.clearTimeout(timer);
-  }, [kendoPreparation, kendoPaused, kendoShot]);
+  }, [kendoPreparation, kendoPaused, kendoShot, calm]);
 
   const endFilmShot = useCallback((shot: number) => {
     setFilmShot(current => current === shot && current < 2 ? current + 1 : current);
@@ -150,7 +154,7 @@ export default function MountainApp() {
   ];
 
 
-  return <main className={`mountain-experience phase-${phase} ${atStage ? 'is-close' : ''} ${kendoPreparation ? 'is-kendo-film' : ''} ${filmPreparation || filmTransition ? `is-${filmId}-film` : ''}`} data-phase={phase}>
+  return <main className={`mountain-experience phase-${phase} ${atStage ? 'is-close' : ''} ${kendoPreparation ? 'is-kendo-film' : ''} ${filmPreparation || filmTransition ? `is-${filmId}-film` : ''}`} data-phase={phase} lang={language === 'zh' ? 'zh-CN' : 'en'}>
     <SceneBoundary onError={onError}><Suspense fallback={null}>
       <MountainWorld command={command} phase={phase} arena={arena} language={language} quality={quality} calm={calm} sparring={sparring} kendoShot={kendoShot} kendoPaused={kendoPaused}
         filmShot={filmShot} filmPaused={filmPaused} onFilmShotReady={setFilmReadyShot} onFilmShotEnd={endFilmShot}
@@ -176,17 +180,14 @@ export default function MountainApp() {
       <span className="header-mantra">SIX ENCOUNTERS · ONE MOUNTAIN</span>
       <div className="header-actions">
         <span className="visit-counter" aria-label={`${tx('已寻访', 'Discovered')} ${visits.length}/6`}><i />{String(visits.length).padStart(2, '0')} / 06</span>
-        <button className={`audio-button ${sound ? 'enabled' : ''}`} aria-pressed={sound} title={tx('此版只预留音轨，不播放声音', 'Audio is reserved; no audio plays in this version')} onClick={() => {
-          setSound(!sound); dispatchAudioIntent({ kind: 'enabled', enabled: !sound, arenaId: activeId ?? undefined });
-        }}><span className="sound-bars" aria-hidden="true"><i /><i /><i /></span><span>{sound ? tx('音轨预留', 'Audio reserved') : tx('声音关闭', 'Sound off')}</span></button>
         <button className="language-button" aria-label="Switch language" onClick={() => setLanguage((v) => v === 'zh' ? 'en' : 'zh')}><b className={language === 'zh' ? 'active' : ''}>中</b><em>/</em><b className={language === 'en' ? 'active' : ''}>EN</b></button>
       </div>
     </header>
 
     {!atEntrance && !filmTransition && !['details', 'game'].includes(phase) && <section className={`scene-intro ${travelling ? 'travelling' : ''}`} aria-live="polite" lang={language === 'zh' ? 'zh-CN' : 'en'}>
-      <p className="overline">{arena ? `0${mountainArenas.indexOf(arena) + 1} / 06 · ${arena.en.toUpperCase()}` : 'THE MOUNTAIN / 山海总图'}</p>
+      <p className="overline">{arena ? `0${mountainArenas.indexOf(arena) + 1} / 06 · ${arena.en.toUpperCase()}` : tx('THE MOUNTAIN / 山海总图', 'THE MOUNTAIN / MOUNTAIN ATLAS')}</p>
       <h1>{arena ? tx(arena.place, arena.placeEn) : tx('一山，六境。', 'One mountain.\nSix encounters.')}</h1>
-      <p className="intro-secondary">{arena ? tx(arena.placeEn.toUpperCase(), arena.place) : tx('循着竹影，寻一场切磋。', 'Follow the bamboo. Find an encounter.')}</p>
+      <p className="intro-secondary">{arena ? arena.en.toUpperCase() : tx('循着竹影，寻一场切磋。', 'Follow the bamboo. Find an encounter.')}</p>
       <p className="intro-copy">{arena ? tx(arena.invitation, arena.lineEn) : tx('在云与竹之间，自由入山。', 'Wander between the clouds and the grove.')}</p>
       {phase === 'arena' && <button className="text-link" onClick={() => openChapter()}>{tx(arena?.id === 'kendo' ? '进入剑道 · 御风' : '进入篇章', arena?.id === 'kendo' ? 'Enter Kendo · Windborne' : 'Enter this chapter')}<span>↗</span></button>}
     </section>}
@@ -205,7 +206,7 @@ export default function MountainApp() {
         {(['airy', 'balanced', 'full'] as Quality[]).map((value, index) => <button key={value} aria-pressed={quality === value} className={quality === value ? 'chosen' : ''} onClick={() => setQuality(value)}>{tx(['疏', '适中', '密'][index], ['Airy', 'Balanced', 'Full'][index])}</button>)}
       </fieldset><button className={`calm-button ${calm ? 'chosen' : ''}`} aria-pressed={calm} onClick={() => setCalm((v) => !v)}><i />{tx('静息模式', 'Stillness')}</button></div></>}
       {travelling && <div className="journey-status" role="status"><span>{phase === 'returning' ? tx('山海重现', 'BACK TO THE MOUNTAIN') : phase === 'opening' ? tx('散作风 · 聚成境', 'SCATTER · GATHER') : phase === 'closing' ? tx('竹影重聚', 'THE GROVE RETURNS') : (progress < .4 ? tx('风起 · 散出', 'SCATTER') : progress < .53 ? tx('换幕', 'CUT') : tx('聚成新境', 'GATHER'))}</span><i><b style={{ width: `${progress * 100}%` }} /></i></div>}
-      {phase === 'arena' && <div className="encounter-controls"><p>{tx('两人，先过两招。', 'Two figures. One encounter.')}</p><small>{tx('人物与动作示意 · 电影片段将在此呈现', 'Figures and motion study · a film scene will follow')}</small>
+      {phase === 'arena' && <div className="encounter-controls"><p>{tx('两人，先过两招。', 'Two figures. One encounter.')}</p><small>{tx('动作示意 · 进入篇章阅读本章导览', 'Movement study · Open the chapter guide to explore')}</small>
         <button onClick={toggleSparring} aria-pressed={!sparring}><span>{sparring ? 'Ⅱ' : '▷'}</span>{sparring ? tx('暂停切磋', 'Pause sparring') : tx('继续切磋', 'Resume sparring')}</button></div>}
       {phase === 'overview' && <div className="explore-cue"><span className="cue-orbit">↔</span><p>{hovered ? tx(`已寻到${mountainArenas.find((a) => a.id === hovered)?.cn} · 点击或滚轮靠近`, 'Scroll closer, or click to enter') : tx('点击空地入山', 'Choose a clearing')}</p></div>}
     </>}
@@ -219,14 +220,14 @@ export default function MountainApp() {
       <button className="story-close" aria-label={tx('返回切磋', 'Back to the encounter')} onClick={closeChapter}>← <span>{tx('返回切磋', 'Back to the encounter')}</span></button>
       <div className="story-heading"><p className="overline">0{mountainArenas.indexOf(arena) + 1} / 06 · {tx('一处空地，一段相逢', 'A CLEARING, AN ENCOUNTER')}</p><h1 id="story-title">{tx(arena.cn, arena.en)}</h1>
         <span>{tx(arena.en.toUpperCase(), arena.cn)}</span><h2>{tx(arena.line, arena.lineEn)}</h2></div>
-      <div className="chapter-reserved">
-        <span className="chapter-glyph" aria-hidden="true">境</span>
-        <p className="overline">A STORY YET TO UNFOLD</p>
-        <h3>{tx('下一幕，留待相逢。', 'The next scene awaits.')}</h3>
-        <p>{tx('这里预留武道故事、人物与电影场景。', 'A place reserved for stories, characters and film-inspired encounters.')}</p>
+      {guide && <div className="chapter-guide">
+        <p className="overline">{tx(guide.kind[0], guide.kind[1])}</p>
+        <h3>{tx(guide.intro[0], guide.intro[1])}</h3>
+        <div className="chapter-guide-steps">{guide.steps.map(([zh, en, body, bodyEn], i) =>
+          <article key={en}><span>0{i + 1}</span><h4>{tx(zh, en)}</h4><p>{tx(body, bodyEn)}</p></article>)}</div>
+        <p className="chapter-source">{tx(guide.source[0], guide.source[1])}</p>
         {experience?.entry && <button className="chapter-enter" onClick={() => openChapter('game')}>{tx('进入体验', 'Enter experience')} ↗</button>}
-        <span className="reserved-note">{tx('内容筹备中 · 可返回继续探索', 'IN PREPARATION · KEEP EXPLORING')}</span>
-      </div>
+      </div>}
       <button className="story-return" onClick={() => returnToMountain()}>{tx('返回山图', 'Back to mountain')}<span>↗</span></button>
     </section>}
 

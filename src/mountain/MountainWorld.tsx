@@ -87,7 +87,9 @@ function CameraJourney({ command, phase, arena, visual, controls, calm, filmShot
       const key = `${stage}/${isTrainingFilm(stage) ? filmFrame : ''}/${size.width}x${size.height}`;
       if (lens.current !== key) {
         lens.current = key;
-        camera.fov = isTrainingFilm(stage) ? trainingFilms[stage].lens(filmFrame, size.width / size.height) : 44;
+        const aspect = size.width / size.height;
+        const stageFov = stage && stage !== 'kendo' ? Math.min(82, 2 * Math.atan(Math.tan(22 * Math.PI / 180) / Math.min(1, aspect)) * 180 / Math.PI) : 44;
+        camera.fov = isTrainingFilm(stage) ? trainingFilms[stage].lens(filmFrame, aspect) : stageFov;
         if (offset) camera.setViewOffset(size.width, size.height, 0, Math.round(size.height * offset), size.width, size.height);
         else camera.clearViewOffset();
       }
@@ -201,11 +203,11 @@ function Field({ geometry, visual, layer = 'world', quality, calm, arenaId }: { 
     const target = layer === 'world' ? 1 - v.stage : v.activeStage === arenaId ? v.stage : 0;
     opacity.current = target;
     const u = material.uniforms;
-    u.uTime.value = v.time; u.uDpr.value = gl.getPixelRatio(); u.uVisibility.value = opacity.current * v.visibility;
+    u.uTime.value = calm ? 0 : v.time; u.uDpr.value = gl.getPixelRatio(); u.uVisibility.value = opacity.current * v.visibility;
     u.uAssembly.value = layer === 'world' ? 1 - v.stage * .8 : .15 + v.stage * .85;
     u.uScatter.value = calm ? 0 : v.scatter; u.uPage.value = layer === 'stage' ? v.page : 0;
     u.uScale.value = layer === 'world' ? 4.0 : 2.4;
-    u.uMotion.value = calm ? .08 : 1;
+    u.uMotion.value = calm ? 0 : 1;
     u.uPointer.value.copy(v.pointer); u.uRipple.value.copy(v.ripple); u.uRippleAge.value = v.time - v.rippleAt;
     const a = mountainArenas.find((item) => item.id === v.hovered);
     u.uFocus.value.set(a?.x ?? 1e5, a?.elevation ?? 1e5, a?.z ?? 1e5); u.uHover.value = a ? 1 : 0;
@@ -257,9 +259,9 @@ function Hotspot({ arena, index, visual, language, phase, onEnter, onHover }: { 
     <mesh ref={ring} rotation={[-Math.PI / 2, 0, 0]} position={[0, .06, 0]}>
       <ringGeometry args={[4.18, 4.25, 80]} /><meshBasicMaterial color="#78856b" transparent opacity={.5} depthWrite={false} side={THREE.DoubleSide} />
     </mesh>
-    <Html center position={[0, 4.2, 0]} zIndexRange={[9, 1]}>
+    <Html center position={[0, 4.2, 0]} zIndexRange={[5, 1]}>
       <div ref={label} className={`mountain-marker ${visual.current.hovered === arena.id ? 'hovered' : ''}`}>
-        <button aria-label={`${arena.cn} ${arena.en}`} onPointerEnter={() => onHover(arena.id)} onPointerLeave={() => onHover(null)}
+        <button aria-label={language === 'zh' ? arena.cn : arena.en} onPointerEnter={() => onHover(arena.id)} onPointerLeave={() => onHover(null)}
           disabled={phase !== 'overview'} onClick={(e) => { e.stopPropagation(); onEnter(arena.id); }}>
           <small>0{index + 1}</small><span>{language === 'zh' ? arena.cn : arena.en}<em>{language === 'zh' ? arena.place : arena.placeEn}</em></span><b>↗</b>
         </button><i />
@@ -269,7 +271,7 @@ function Hotspot({ arena, index, visual, language, phase, onEnter, onHover }: { 
 }
 
 const mountainPaper = new THREE.Color('#e9ecdf');
-const boxingBackdrop = new THREE.Color('#42463c');
+const boxingBackdrop = new THREE.Color('#e9ecdf');
 
 function MountainScene(props: Props & { visual: VRef }) {
   const { visual, quality, calm, phase } = props;
@@ -320,7 +322,7 @@ function MountainScene(props: Props & { visual: VRef }) {
     <primitive ref={trail} object={trailObject} />
     {mountainArenas.map((arena, index) => <Hotspot key={arena.id} arena={arena} index={index} visual={visual} language={props.language} phase={phase} onEnter={props.onEnter} onHover={props.onHover} />)}
     {mountainArenas.map((arena, i) => <group key={`stage-${arena.id}`} position={[arena.x, arena.elevation + .2, arena.z]} rotation={[0, arena.angle, 0]}>
-      {arena.id === 'kendo' ? <KendoFilm visual={visual} shot={props.kendoShot ?? 0} paused={!!props.kendoPaused} />
+      {arena.id === 'kendo' ? <KendoFilm visual={visual} shot={props.kendoShot ?? 0} paused={calm || !!props.kendoPaused} />
         : arena.id === 'sumo' ? <SumoFilm visual={visual} calm={calm} />
         : arena.id === 'boxing' ? <BoxingFilm visual={visual} calm={calm} /> : <>
       <Field geometry={stageData.bamboo} visual={visual} quality={quality} calm={calm} layer="stage" arenaId={arena.id} />

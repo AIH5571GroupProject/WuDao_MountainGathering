@@ -43,11 +43,13 @@
   .pdf{background:#fff;}
   .tip{padding:10px 18px;font-size:13px;opacity:.75;}
 </style>
+<link rel="stylesheet" href="../embedded.css">
+<script src="../embedded.js" defer></script>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <div class="brand">咏春 <small data-i="sub">Wing Chun · 听竹坪</small></div>
+    <div class="brand"><span data-i="title">咏春</span> <small data-i="sub">Wing Chun · 听竹坪</small></div>
     <div class="btns">
       <button id="tabVideo" class="active" data-i="video">视频</button>
       <button id="tabPdf" data-i="pdf">演示文稿</button>
@@ -64,7 +66,7 @@
         <iframe class="pdf" src="slides.pdf#view=FitH" title="Wing Chun slides"></iframe>
       </section>
   </main>
-  <div class="tip" data-i="tip">提示：视频与演示文稿请直接使用下方按钮切换。</div>
+  <div class="tip" data-i="tip">提示：视频与演示文稿请直接使用顶部按钮切换。</div>
 </div>
 
 <script>
@@ -74,10 +76,11 @@ var VERSION = 1;
 var lang = 'zh';
 
 var I18N = {
-  zh:{sub:'Wing Chun · 听竹坪',video:'视频',pdf:'演示文稿',exit:'返回',tip:'提示：视频与演示文稿请直接使用下方按钮切换。'},
-  en:{sub:'Wing Chun · Listening Grove',video:'Video',pdf:'Slides',exit:'Back',tip:'Tip: switch between video and slides with the buttons above.'}
+  zh:{title:'咏春',sub:'Wing Chun · 听竹坪',video:'视频',pdf:'演示文稿',exit:'返回',tip:'本章为影像篇章。使用顶部按钮切换视频与演示文稿。'},
+  en:{title:'Wing Chun',sub:'Listening Grove',video:'Video',pdf:'Slides',exit:'Back',tip:'A film and slides chapter. Switch between the two with the buttons above.'}
 };
 function applyLang(){
+  document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
   var d = I18N[lang]||I18N.zh;
   document.querySelectorAll('[data-i]').forEach(function(el){
     var k=el.getAttribute('data-i'); if(d[k]) el.textContent=d[k];

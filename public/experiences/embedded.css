@@ -1,0 +1,60 @@
+/* The mountain owns the outer exit. Chapter navigation stays inside the frame. */
+html[data-embedded="shaolin"] .top .brand,
+html[data-embedded="shaolin"] .top .tools,
+html[data-embedded="wingchun"] #exitBtn,
+html[data-embedded="taekwondo"] .exit-mountain-btn { display: none !important; }
+html[data-embedded="shaolin"] .top { justify-content: center; }
+
+html[data-embedded="wingchun"] header { flex-wrap: wrap; gap: 12px; }
+html[data-embedded="wingchun"] button { border-radius: 3px; min-height: 44px; }
+html[data-embedded="wingchun"] main { min-height: 0; }
+html[data-embedded="wingchun"] .brand::after { content: " · 影像篇章"; font-size: 12px; font-weight: 400; }
+html[data-embedded="wingchun"]:lang(en) .brand::after { content: " · Film chapter"; }
+
+/* Protect the central section navigation from long English labels. */
+.exhibition-header-inner { grid-template-columns: minmax(0, .8fr) minmax(0, 2fr) auto; }
+.brand-cluster, .section-nav { min-width: 0; }
+.section-nav { overflow-x: auto; }
+.section-nav-link { flex-shrink: 0; }
+@media (max-width: 1400px) {
+  .exhibition-header-inner { display: flex; justify-content: space-between; flex-wrap: wrap; }
+  .mobile-menu-toggle { display: inline-flex; }
+  .section-nav {
+    display: none; position: absolute; inset: 100% 0 auto; width: 100%;
+    flex-direction: column; align-items: stretch; background: var(--bg-paper-elevated, #e9ecdf);
+    padding: 12px 18px; z-index: 65; max-height: 65vh; overflow: auto;
+  }
+  .section-nav.is-mobile-open { display: flex; }
+  .section-nav-link { padding: 12px; white-space: normal; }
+}
+@media (max-width: 600px) {
+  html[data-embedded="taekwondo"] .brand-cluster { display: none; }
+  html[data-embedded="wingchun"] header { padding: 8px 12px; }
+  html[data-embedded="wingchun"] .brand small { display: none; }
+  html[data-embedded="wingchun"] .btns { gap: 6px; }
+}
+
+/* Keep the complete anatomy figure within the available first screen. */
+#panel-anatomy { padding-top: 18px; padding-bottom: 18px; }
+#panel-anatomy .lead { margin-bottom: 10px; }
+#panel-anatomy .rule { margin: 10px 0; }
+.anatomy-grid { align-items: stretch; }
+.figure-wrap {
+  height: min(48vh, calc(100vh - 330px)); max-height: min(48vh, calc(100vh - 330px));
+  width: 100%; aspect-ratio: auto; min-height: 220px;
+}
+#panel-anatomy .tabs { margin-bottom: 14px; }
+#panel-anatomy .tabs button { padding-block: 5px; gap: 3px; }
+#panel-anatomy .tabs button svg { height: 36px; }
+.figure-wrap svg { height: 100%; max-width: 100%; }
+.annotation { height: 100%; min-height: 0; overflow-y: auto; }
+.bow-line {
+  top: auto; bottom: 18px; left: 8%; width: 84%; padding: 12px 18px;
+  background: rgba(243, 240, 226, .96); border: 1px solid var(--line);
+  color: #253422; font-size: clamp(14px, 2vw, 21px); line-height: 1.6;
+}
+.is-complete .demon-status { display: none; }
+@media (max-width: 900px) {
+  .figure-wrap { height: 330px; max-height: 50vh; }
+  .annotation { height: auto; }
+}

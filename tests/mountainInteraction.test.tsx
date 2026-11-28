@@ -185,18 +185,19 @@ describe('mountain journey UI (renderer boundary mocked)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Switch language' }));
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Cloudstone Terrace');
   });
-  it('emits reserved sound events without claiming that an audio file is playing', async () => {
+  it('keeps reserved audio disabled and hides the unavailable audio control', async () => {
     await open();
     const events: CustomEvent[] = [];
     const listen = (event: Event) => events.push(event as CustomEvent);
     window.addEventListener('wudao:audio', listen);
-    fireEvent.click(screen.getByRole('button', { name: '声音关闭' }));
+    expect(screen.queryByRole('button', { name: '声音关闭' })).toBeNull();
+    expect(screen.queryByText('音轨预留')).toBeNull();
     act(() => renderer.props!.onHover('shaolin'));
     fireEvent.click(nav().getByRole('button', { name: /少林/ }));
     act(() => renderer.props!.onArrive('shaolin'));
     act(() => renderer.props!.onPullBack());
-    expect(events.map((e) => e.detail.kind)).toEqual(['enabled', 'near', 'enter', 'leave']);
-    expect(events.every((e) => e.detail.enabled)).toBe(true);
+    expect(events.map((e) => e.detail.kind)).toEqual(['near', 'enter', 'leave']);
+    expect(events.every((e) => !e.detail.enabled)).toBe(true);
     window.removeEventListener('wudao:audio', listen);
   });
   it('keeps arena introductions usable if the 3D renderer fails', async () => {

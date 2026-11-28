@@ -265,6 +265,8 @@ details.sources p{margin:8px 0 0;font-family:Georgia,var(--serif)}
 @media(max-width:900px){.anatomy-grid,.arena-grid{grid-template-columns:1fr}.figure-wrap{max-height:52vh}.tabs button{width:clamp(74px,17vw,110px)}.top{padding:0 12px}.brand small{display:none}.nav button{padding:0 9px}.footer{padding:0 12px}.footer span:first-child{display:none}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
+<link rel="stylesheet" href="../embedded.css">
+<script src="../embedded.js" defer></script>
 </head>
 <body>
 <div class="grain"></div><div class="crt"></div>
@@ -769,6 +771,7 @@ function play(i){
     setTimeout(function(){
       if(disposed)return;
       demon.style.opacity='0';eyes.style.opacity='0';
+      document.getElementById('arenaStage').classList.add('is-complete');
       document.getElementById('bowLine').textContent=tr('bow');
       document.getElementById('bowLine').classList.add('show');
       renderFighter(BOW_POSE);
@@ -806,6 +809,7 @@ function endDrag(e){
 row.addEventListener('pointerup',endDrag);row.addEventListener('pointercancel',endDrag);
 function resetArena(){
   used=[false,false,false,false,false];renderCards();
+  document.getElementById('arenaStage').classList.remove('is-complete');
   var demon=document.getElementById('demon'),eyes=document.getElementById('demonEyes');
   demon.style.opacity='';eyes.style.opacity='';
   demon.style.setProperty('--fog','1');eyes.style.setProperty('--fog','1');
