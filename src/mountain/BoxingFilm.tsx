@@ -123,7 +123,7 @@ function Boxer({ kind, at, material, gloveMaterial = material, visual, calm, rot
     const repetition = t % pushUpPeriod;
     const dip = strength ? smoothstep(.35, 1.33, repetition) * (1 - smoothstep(1.55, 2.45, repetition)) : 0;
     const pace = kind === 'hood' ? Math.sin(t * 1.32) : 0;
-    const rocking = kind === 'speed' ? Math.sin(t * 3.25) : 0;
+    const rocking = kind === 'speed' ? Math.sin(t * 2.1) : 0;
     root.position.set(at[0] + pace * .34, at[1] - Math.abs(pace) * .036, at[2] + pace * .06);
     root.rotation.y = rotation + pace * .18 + rocking * .045;
     chest.position.set(0, strength ? -.34 * dip : .032 * rocking, 0);
@@ -135,7 +135,7 @@ function Boxer({ kind, at, material, gloveMaterial = material, visual, calm, rot
       const s = i === 0 ? -1 : 1, offset = i * 6;
       const shoulder = point(s * .225, .604, .025);
       const hip = point(s * .139, .006, -.018);
-      const strike = kind === 'speed' ? Math.pow(.5 + .5 * Math.cos(t * 6.5 - i * Math.PI), 2.8)
+      const strike = kind === 'speed' ? Math.pow(.5 + .5 * Math.cos(t * 4.2 - i * Math.PI), 2.8)
         : shadow || strength ? 0 : Math.pow(.5 + .5 * Math.sin(t * 2.6 - i * Math.PI), 4) * smoothstep(.2, .8, t);
       let elbow = point(s * (.25 - strike * .04), shadow ? .30 : .39 + .20 * strike, shadow ? .11 : .18 + .28 * strike);
       let hand = point(s * (.165 - strike * .056), shadow ? .26 : .70 + (kind === 'speed' ? .27 : .035) * strike, shadow ? .20 : .20 + .46 * strike);
@@ -180,10 +180,10 @@ export function BoxingFilm({ visual, calm }: { visual: MutableRefObject<FilmVisu
   })), []);
   const bagGeometry = useMemo(makeSpeedBag, []);
   const materials = useMemo(() => ({
-    roomPixels: boxingMaterial({ opacity: .46, clarity: .40, spread: .08, radius: .53, pixelDensity: .34 }),
-    structurePixels: boxingMaterial({ opacity: .62, clarity: .49, spread: .066, radius: .61, pixelDensity: .43 }),
-    boxerPixels: boxingMaterial({ opacity: .67, clarity: .54, spread: .20, radius: .53, pixelDensity: .28, drift: .11 }),
-    stancePixels: boxingMaterial({ opacity: .69, clarity: .54, spread: .15, radius: .49, pixelDensity: .36, drift: .10 }),
+    roomPixels: boxingMaterial({ opacity: .64, clarity: .64, spread: .06, radius: .65, pixelDensity: .48 }),
+    structurePixels: boxingMaterial({ opacity: .84, clarity: .84, spread: .045, radius: .77, pixelDensity: .66 }),
+    boxerPixels: boxingMaterial({ opacity: .78, clarity: .78, spread: .17, radius: .57, pixelDensity: .32, drift: .08 }),
+    stancePixels: boxingMaterial({ opacity: .80, clarity: .77, spread: .13, radius: .54, pixelDensity: .39, drift: .075 }),
     coachPixels: boxingMaterial({ opacity: .46, clarity: .41, spread: .17, radius: .5, pixelDensity: .24, drift: .08 }),
     actionPixels: boxingMaterial({ opacity: .79, clarity: .65, spread: .077, radius: .58, pixelDensity: .53, drift: .018 }),
     mistPixels: boxingMaterial({ opacity: .42, clarity: .47, spread: .14, radius: .74, pixelDensity: .95, drift: .24 }),
@@ -210,7 +210,7 @@ export function BoxingFilm({ visual, calm }: { visual: MutableRefObject<FilmVisu
     const t = calm ? 0 : state.filmTime;
     if (bag.current) {
       const pulse = smoothstep(.2, .70, t);
-      bag.current.rotation.set(pulse * .13 * Math.sin(t * 13 + .38), 0, pulse * .29 * Math.sin(t * 13));
+      bag.current.rotation.set(pulse * .13 * Math.sin(t * 8.4 + .38), 0, pulse * .29 * Math.sin(t * 8.4));
     }
     for (const material of Object.values(materials)) {
       material.uniforms.uDpr.value = gl.getPixelRatio();

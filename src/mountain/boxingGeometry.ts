@@ -60,6 +60,21 @@ export function makeBoxingSet(shot: number) {
     const height = 1.95 + .47 * Math.sin(x * .74 + z * .17);
     room.point(x, height + room.range(-.72, .72), z, shot === 0 ? chalk : olive, room.range(.055, .22), room.range(.25, .7));
   }
+  // Receding beams, wall bays and floorboards give the gym a readable volume.
+  for (const x of [-6.5, -3.25, 0, 3.25, 6.5]) {
+    props.limb([x, .02, zFar], [x, 4.4, zFar], .07, .07, 300, graphite);
+    props.limb([x, 4.4, zFar], [x, 4.4, 4.3], .065, .065, 360, graphite);
+  }
+  for (const z of [-6, -2.4, 1.3, 4.3]) {
+    props.limb([-7, 4.4, z], [7, 4.4, z], .08, .08, 430, graphite);
+    for (const x of [-4.8, 4.8]) props.limb([x, 4.4, z], [0, 5.2, z], .04, .04, 190, graphite);
+  }
+  for (let x = -7; x <= 7; x += .65) room.limb([x, .012, -10], [x, .012, 4.7], .008, .008, 150, canvas);
+  for (const x of [-4.8, -1.6, 1.6, 4.8]) {
+    props.box([x, 3.1, zFar + .12], [2.35, 1.35, .03], 210, chalk, .16);
+    for (const dx of [-1.17, 0, 1.17]) props.limb([x + dx, 2.42, zFar + .2], [x + dx, 3.78, zFar + .2], .025, .025, 110, graphite);
+    for (const y of [2.42, 3.1, 3.78]) props.limb([x - 1.17, y, zFar + .2], [x + 1.17, y, zFar + .2], .025, .025, 130, graphite);
+  }
   if (isRing) {
     const ww = 4.1, near = 3.05, far = -3.9;
     const ropes = shot === 0 ? graphite : olive;
@@ -88,6 +103,15 @@ export function makeBoxingSet(shot: number) {
     props.limb([2.57, 3.6, -2.8], [2.57, 2.0, -2.8], .015, .015, 330, graphite);
     props.box([-2.65, 1.9, -2.85], [.19, 4.1, .34], 690, canvas, .23);
     for (const x of [-1.8, -.1, 1.6]) props.box([x, 3.26, -4.12], [1.02, .12, .12], 225, lamp, .24);
+    // Additional suspended bags and a bench recede behind the speed-bag station.
+    for (const [x, z] of [[4.0, -.6], [4.4, -4.6], [3.4, -7.1]]) {
+      props.limb([x, 4.3, z], [x, 2.7, z], .018, .018, 150, graphite);
+      props.limb([x, 2.7, z], [x, 1.05, z], .27, .30, 700, olive);
+      props.limb([x - .27, 1.15, z], [x + .27, 1.15, z], .035, .035, 100, hide);
+    }
+    props.box([-3.5, .55, -2.4], [2.8, .13, .65], 350, canvas, .20);
+    for (const x of [-4.6, -2.4]) for (const z of [-2.62, -2.18]) props.limb([x, .04, z], [x, .48, z], .045, .045, 100, graphite);
+    props.box([-3.1, 1.8, -4.5], [1.8, 1.1, .1], 240, hide, .18);
   }
   return { room: room.geometry(), props: props.geometry(), foreground: foreground.geometry() };
 }
