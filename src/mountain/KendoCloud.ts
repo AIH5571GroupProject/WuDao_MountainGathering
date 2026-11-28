@@ -64,13 +64,15 @@ export class KendoCloud {
     }
   }
 
-  build() {
+  build(density = 1) {
     const g = new BufferGeometry();
-    g.setAttribute('position', new Float32BufferAttribute(this.positions, 3));
-    g.setAttribute('color', new Float32BufferAttribute(this.colors, 3));
-    g.setAttribute('aSize', new Float32BufferAttribute(this.sizes, 1));
-    g.setAttribute('aSeed', new Float32BufferAttribute(this.seeds, 1));
-    g.setAttribute('aBend', new Float32BufferAttribute(this.bends, 1));
+    const selected=this.seeds.map((s,i)=>s<density?i:-1).filter(i=>i>=0);
+    const pick=(values:number[],stride:number)=>selected.flatMap(i=>values.slice(i*stride,(i+1)*stride));
+    g.setAttribute('position', new Float32BufferAttribute(pick(this.positions,3), 3));
+    g.setAttribute('color', new Float32BufferAttribute(pick(this.colors,3), 3));
+    g.setAttribute('aSize', new Float32BufferAttribute(pick(this.sizes,1), 1));
+    g.setAttribute('aSeed', new Float32BufferAttribute(pick(this.seeds,1), 1));
+    g.setAttribute('aBend', new Float32BufferAttribute(pick(this.bends,1), 1));
     return g;
   }
 }

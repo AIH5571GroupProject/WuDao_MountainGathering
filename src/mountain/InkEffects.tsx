@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, type MutableRefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { BufferGeometry, Color, Float32BufferAttribute, ShaderMaterial, Vector3, CanvasTexture, Mesh, SRGBColorSpace } from 'three';
+import { BufferGeometry, Color, Float32BufferAttribute, ShaderMaterial, Vector3, Mesh } from 'three';
 import { screenDispersal } from './materials';
 export type InkSample = { tips: Vector3[]; burst: boolean; time: number; scatter: number; visibility: number };
 /** History is measured in scene time, so pause, cuts and reduced motion cannot emit false strikes. */
@@ -39,12 +39,4 @@ export function InkShadow({ x=0,z=0,visual }:{x?:number;z?:number;visual?:Visibi
   const ref=useRef<Mesh>(null);
   useFrame(()=>{if(ref.current&&visual)(ref.current.material as ShaderMaterial).uniforms.uAlpha.value=.13*visual.current.visibility*(1-visual.current.scatter);});
   return <mesh ref={ref} position={[x,.025,z]} rotation={[-Math.PI/2,0,0]} scale={[.65,.28,1]} renderOrder={0}><circleGeometry args={[1,32]}/><shaderMaterial transparent depthWrite={false} uniforms={{uAlpha:{value:.13}}} vertexShader={'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}'} fragmentShader={'varying vec2 vUv;uniform float uAlpha;void main(){float d=length(vUv-.5)*2.;gl_FragColor=vec4(.08,.12,.09,uAlpha*exp(-4.*d*d)*(1.-smoothstep(.4,1.,d)));}'}/></mesh>;
-}
-export function InkPlaque({text,at=[0,3.4,-5.7],visual}:{text:string;at?:[number,number,number];visual?:VisibilityRef}) {
-  const ref=useRef<Mesh>(null);
-  useFrame(()=>{if(ref.current)ref.current.visible=!visual||visual.current.visibility>.9&&visual.current.scatter<.05;});
-  const map=useMemo(()=>{const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d')!;ctx.fillStyle='#EBEEDF';ctx.fillRect(0,0,512,128);ctx.strokeStyle='#b2b9a7';ctx.strokeRect(3,3,506,122);ctx.fillStyle='#8E9889';ctx.font='54px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,256,67);return new CanvasTexture(c);},[text]);
-  map.colorSpace=SRGBColorSpace;
-  useEffect(()=>()=>map.dispose(),[map]);
-  return <mesh ref={ref} position={at}><planeGeometry args={[1.9,.475]}/><meshBasicMaterial map={map} transparent opacity={.8} depthWrite={false}/></mesh>;
 }

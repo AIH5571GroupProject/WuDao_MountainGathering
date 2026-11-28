@@ -21,6 +21,10 @@ export const martialFilms = {
 export type MartialFilmId = keyof typeof martialFilms;
 
 export function martialCameraPose(arena: MountainArena, shot: number, time = 0) {
+  if(arena.id==='wingchun'&&shot===0){
+    const t=Math.max(0,Math.min(1,time/5.8)),ease=t*t*(3-2*t);
+    return {eye:filmWorldPoint(arena,[0,10-8.1*ease,10.5-3.7*ease]),target:filmWorldPoint(arena,[0,.8+.3*ease,-.4])};
+  }
   const distance = [10.4, 6.8, 6.9][shot] ?? 10.4;
   const glide = Math.min(1, time / 6) * .65;
   return {

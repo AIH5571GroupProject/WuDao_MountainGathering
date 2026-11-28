@@ -144,16 +144,16 @@ export function makeBoxingFigure(kind: BoxingFigureKind) {
  body.ellipsoid([0,.885,.018],[.108,.146,.10],650,.36,.14);
  body.ellipsoid([0,.993,-.015],[.101,.051,.094],200,.08,.13);
  body.tube([0,-.025,0],[0,.055,0],.18,.18,250,light?.12:.62,.15);
- if(kind==='hood'){
-  body.ellipsoid([0,.89,-.04],[.142,.177,.124],430,tone+.07,.15);
-  for(const side of [-1,1])body.tube([side*.065,.69,.14],[side*.095,.45,.16],.009,.009,70,.65,.10);
- }
- for(let fold=0;fold<4;fold++)for(let j=0;j<65;j++){const t=j/64;body.dot((fold-1.5)*.07,.08+t*.43,.15-.035*t,tone+.15+.05*fold,.115);}
- arm.tube([0,0,0],[0,1,0],.080,.061,600,tone,.16);
- forearm.tube([0,0,0],[0,1,0],.066,.047,550,light?.45:.28,.15);
- glove.tube([0,-.06,0],[0,.07,.025],.075,.065,340,light?.12:.26,.145);
- thigh.tube([0,0,0],[0,1,0],.094,.076,620,tone+.03,.16);
- calf.tube([0,0,0],[0,1,0],.077,.055,560,tone+.03,.15);
- shoe.tube([0,-.025,-.025],[0,-.025,.10],.053,.055,230,.12,.14);
- return {body:body.build(),arm:arm.build(),forearm:forearm.build(),glove:glove.build(),thigh:thigh.build(),calf:calf.build(),shoe:shoe.build()};
+ arm.tube([0,0,0],[0,1,0],.080,.061,600,light?.45:.36,.16);
+ forearm.tube([0,0,0],[0,1,0],.066,.047,550,light?.45:.36,.15);
+ if(kind==='strength')glove.box([0,0,0],.13,.035,.17,270,.42);
+ else glove.tube([0,-.06,0],[0,.07,.025],.075,.065,340,light?.12:.26,.145);
+ if(kind==='strength')for(let i=0;i<3;i++)glove.box([0,.022,-.04+i*.025],.13,.005,.012,45,.52);
+ else for(let i=0;i<3;i++)glove.tube([0,-.055+i*.025,0],[0,-.045+i*.025,0],.072,.072,50,.52,.11);
+ thigh.tube([0,0,0],[0,1,0],.094,.076,620,light?tone+.03:.36,.16);
+ if(!light)thigh.tube([0,0,0],[0,.55,0],.125,.125,270,tone,.16);
+ calf.tube([0,0,0],[0,1,0],.077,.055,560,light?tone+.03:.36,.15);
+ if(kind==='strength')shoe.tube([0,0,0],[0,.14,0],.045,.055,230,.12,.13);
+ else shoe.tube([0,-.025,-.025],[0,-.025,.10],.053,.055,230,.12,.14);
+ return {body:body.build(.85),arm:arm.build(.85),forearm:forearm.build(.85),glove:glove.build(.85),thigh:thigh.build(.85),calf:calf.build(.85),shoe:shoe.build(.85)};
 }

@@ -1,4 +1,4 @@
-import {Color, ShaderMaterial, Vector2, Float32BufferAttribute, type BufferGeometry} from 'three';
+import {Color, ShaderMaterial, Vector2, Vector3, Float32BufferAttribute, type BufferGeometry} from 'three';
 import {screenDispersal} from './materials';
 const vertex = /* glsl */ `
 attribute float aSize;
@@ -9,12 +9,16 @@ uniform float uWind;
 uniform float uScatter;
 uniform float uDpr;
 uniform float uLimit;
+uniform float uBreath;
+uniform vec3 uMotion;
 varying vec3 vColor;
 varying float vDepth;
 varying float vStretch;
 ${screenDispersal}
 void main() {
   vec3 p = position;
+  p+=uBreath*vec3(sin(aSeed*81.+uTime*.73),.5*cos(aSeed*71.+uTime*.67),0.);
+  p-=uMotion*aSeed*aSeed;
   float phase = uTime * 2.9 + p.z * .31 - p.x * .22;
   float gust = (.58 + .36 * sin(phase) + .13 * sin(phase * 2.4)) * uWind;
   p.x += gust * aBend;
@@ -59,7 +63,7 @@ void main() {
 export function kendoPrintMaterial(limit = 5.4, opacity = 1, backdrop = false) {
   return new ShaderMaterial({ vertexShader: vertex, fragmentShader: fragment, vertexColors: true, transparent: true,
     depthWrite: false, uniforms: { uTime: { value: 0 }, uWind: { value: 0 }, uScatter: { value: 0 },
-      uVisibility: { value: 0 }, uLimit: { value: limit }, uDpr: { value: 1 }, uPaper: { value: new Color('#e9ecdf') }, uOpacity:{value:opacity}, uBackdrop:{value:Number(backdrop)}, uViewport:{value:new Vector2(1500,960)} } });
+      uVisibility: { value: 0 }, uLimit: { value: limit }, uDpr: { value: 1 }, uBreath:{value:backdrop?0:.003},uMotion:{value:new Vector3()}, uPaper: { value: new Color('#e9ecdf') }, uOpacity:{value:opacity}, uBackdrop:{value:Number(backdrop)}, uViewport:{value:new Vector2(1500,960)} } });
 }
 
 

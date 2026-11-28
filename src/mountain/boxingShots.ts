@@ -15,7 +15,7 @@ export const boxingShots = [
   {
     title: '蓄势', en: 'Strength', caption: '镜头贴近帆布，拳手单臂下沉、撑起，反复练习。', captionEn: 'From canvas height, watch the boxer repeat one-arm push-ups.',
     credit: '《洛奇》 · 1976', creditEn: 'Rocky · 1976', duration: 0,
-    eye: [1.15, .62, 5.9], target: [.03, .93, -.12],
+    eye: [1.15, .40, 5.9], target: [.03, .38, -.12],
   },
 ] as const;
 
