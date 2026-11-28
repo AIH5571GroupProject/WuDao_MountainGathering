@@ -395,4 +395,4 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset
 .experience-module>p{margin:15vh auto;text-align:center}
 
 /* Print figures must never be cut by full-screen CRT scanlines. Kendo retains its own treatment. */
-:is(.is-shaolin-film,.is-wingchun-film,.is-taekwondo-film,.is-boxing-film,.is-sumo-film) .crt-glass { display:none; }
+:is(.is-shaolin-film,.is-wingchun-film,.is-taekwondo-film,.is-boxing-film) .crt-glass { display:none; }

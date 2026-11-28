@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, type MutableRefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Group, Object3D, ShaderMaterial, Vector3 } from 'three';
 import { makeBoxingFigure, makeBoxingHaze, makeBoxingMist, makeBoxingSet, makeSpeedBag, speedBagPivot, type BoxingFigureKind } from './boxingGeometry';
-import { inkMaterial } from './inkMaterial';
+import { kendoPrintMaterial, asKendoCloud } from './kendoPrint';
 import { martialBeat } from './inkMotion';
 import { InkTrail, InkShadow, InkPlaque, type InkSample } from './InkEffects';
 import { smoothstep, type Vec3 } from './model';
@@ -88,18 +88,18 @@ function Boxer({ kind, at, material, gloveMaterial = material, visual, calm, rot
 
 export function BoxingFilm({ visual, calm }: { visual: MutableRefObject<FilmVisual>; calm: boolean }) {
   const root = useRef<Group>(null), ring = useRef<Group>(null), gym = useRef<Group>(null), training = useRef<Group>(null), bag = useRef<Group>(null);
-  const sets = useMemo(() => [0, 1, 2].map(makeBoxingSet), []);
-  const mist = useMemo(() => [0, 1, 2].map(makeBoxingMist), []);
+  const sets = useMemo(() => [0, 1, 2].map(shot => Object.fromEntries(Object.entries(makeBoxingSet(shot)).map(([key,g])=>[key,asKendoCloud(g,true)]))), []);
+  const mist = useMemo(() => [0, 1, 2].map(shot => asKendoCloud(makeBoxingMist(shot),true)), []);
   const haze = useMemo(() => [0, 1, 2].map(shot => ({
-    rear: makeBoxingHaze(shot, false),
-    foreground: makeBoxingHaze(shot, true),
+    rear: asKendoCloud(makeBoxingHaze(shot, false),true),
+    foreground: asKendoCloud(makeBoxingHaze(shot, true),true),
   })), []);
-  const bagGeometry = useMemo(makeSpeedBag, []);
+  const bagGeometry = useMemo(()=>asKendoCloud(makeSpeedBag(),true), []);
   const materials = useMemo(() => ({
-    roomPixels: inkMaterial('background'), structurePixels: inkMaterial('background'),
-    boxerPixels: inkMaterial('actor'), stancePixels: inkMaterial('actor'), coachPixels: inkMaterial('background'),
-    actionPixels: inkMaterial('accent','#B84336'), mistPixels: inkMaterial('mist'),
-    rearHaze: inkMaterial('mist'), floorHaze: inkMaterial('mist'),
+    roomPixels: kendoPrintMaterial(9.6,.50,true), structurePixels: kendoPrintMaterial(9.6,.65,true),
+    boxerPixels: kendoPrintMaterial(5.4), stancePixels: kendoPrintMaterial(5.4), coachPixels: kendoPrintMaterial(5.4,.85),
+    actionPixels: kendoPrintMaterial(5.4), mistPixels: kendoPrintMaterial(9.6,.025,true),
+    rearHaze: kendoPrintMaterial(9.6,.015,true), floorHaze: kendoPrintMaterial(9.6,.015,true),
   }), []);
   useEffect(() => () => {
     sets.forEach(set => Object.values(set).forEach(geo => geo.dispose()));
@@ -110,7 +110,7 @@ export function BoxingFilm({ visual, calm }: { visual: MutableRefObject<FilmVisu
   }, [sets, mist, haze, bagGeometry, materials]);
   const { roomPixels, structurePixels, boxerPixels, stancePixels, coachPixels, actionPixels, mistPixels, rearHaze } = materials;
 
-  useFrame(({ gl }) => {
+  useFrame(({ gl, size }) => {
     const state = visual.current, active = state.activeStage === 'boxing' && state.visibility > .001;
     if (!root.current) return;
     root.current.visible = active;
@@ -124,7 +124,7 @@ export function BoxingFilm({ visual, calm }: { visual: MutableRefObject<FilmVisu
       bag.current.rotation.set(pulse * .13 * Math.sin(t * 8.4 + .38), 0, pulse * .29 * Math.sin(t * 8.4));
     }
     for (const material of Object.values(materials)) {
-      material.uniforms.uDpr.value = gl.getPixelRatio();
+      material.uniforms.uViewport.value.set(size.width*gl.getPixelRatio(),size.height*gl.getPixelRatio()); material.uniforms.uDpr.value = gl.getPixelRatio();
       material.uniforms.uVisibility.value = state.visibility;
       material.uniforms.uScatter.value = state.scatter;
       material.uniforms.uTime.value = t;

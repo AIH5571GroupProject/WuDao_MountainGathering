@@ -2,9 +2,7 @@ import { useEffect, useMemo, useRef, type MutableRefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Color, Euler, Group, ShaderMaterial, Vector3 } from 'three';
 import { screenDispersal } from './materials';
-import { inkMaterial } from './inkMaterial';
-import { martialBeat } from './inkMotion';
-import { InkShadow, InkTrail, type InkSample } from './InkEffects';
+import { smoothstep } from './model';
 import { makeDohyo, makeDohyoRim, makeDohyoRoof, makeRikishi, makeRingSurroundings, makeSalt } from './sumoGeometry';
 
 type SumoVisual = { activeStage: string | null; visibility: number; scatter: number; filmFrame: number; filmTime: number };
@@ -98,17 +96,15 @@ export function SumoFilm({ visual, calm }: { visual: MutableRefObject<SumoVisual
     standing: [makeRikishi(0, false), makeRikishi(1, false)],
     ready: [makeRikishi(0, true), makeRikishi(1, true)],
   }), []);
-  const ink = useMemo(() => inkMaterial('background'), []);
-  const figures = useMemo(() => inkMaterial('actor'), []);
-  const rim = useMemo(() => inkMaterial('background'), []);
-  const accents=useMemo(()=>[inkMaterial('accent','#B84336'),inkMaterial('accent','#2D526B')],[]);
-  const samples=useRef<InkSample[]>([0,1].map(()=>({tips:[],burst:false,time:0,scatter:0,visibility:0})));
+  const ink = useMemo(() => makeMaterial(), []);
+  const figures = useMemo(() => makeMaterial('figure'), []);
+  const rim = useMemo(() => makeMaterial('rim'), []);
   const salts = useMemo(() => [makeMaterial('salt'), makeMaterial('salt')], []);
 
   useEffect(() => () => {
     [data.platform, data.rim, data.roof, data.surroundings, data.salt].forEach(g => g.dispose());
-    [...data.standing, ...data.ready].forEach(({ body, arm, belt }) => { body.dispose(); arm.dispose(); belt.dispose(); });
-    [ink, figures, rim, ...salts, ...accents].forEach(material => material.dispose());
+    [...data.standing, ...data.ready].forEach(({ body, arm }) => { body.dispose(); arm.dispose(); });
+    [ink, figures, rim, ...salts].forEach(material => material.dispose());
   }, [data, ink, figures, rim, salts]);
 
   useFrame(({ gl }) => {
@@ -119,20 +115,17 @@ export function SumoFilm({ visual, calm }: { visual: MutableRefObject<SumoVisual
     pavilion.current!.visible = v.filmFrame === 0;
     standing.current!.visible = v.filmFrame === 1;
     ready.current!.visible = v.filmFrame === 2;
-    for (const material of [ink, figures, rim, ...salts, ...accents]) {
+    for (const material of [ink, figures, rim, ...salts]) {
       material.uniforms.uVisibility.value = v.visibility;
       material.uniforms.uScatter.value = v.scatter;
       material.uniforms.uDpr.value = gl.getPixelRatio();
     }
     figures.uniforms.uTime.value = rim.uniforms.uTime.value = v.filmFrame === 2 && !calm ? v.filmTime : 0;
     [rightArmA, rightArmB].forEach((arm, i) => {
-
-      const beat=martialBeat(Math.max(0,v.filmTime-(i*1.25)),4.6);
-      const swing=Math.max(0,beat.extension);
+      const moment = v.filmTime - (1.78 + i * 1.25);
+      const swing = smoothstep(-.6, .03, moment) * (1 - smoothstep(.19, .77, moment));
       if (arm.current) arm.current.rotation.set(-1.88 * swing, -.26 * swing, .13 * swing);
-      salts[i].uniforms.uTime.value = v.filmTime - (4.6*.4+i*1.25);
-      const tip=new Vector3(.19,-.60,.33).applyEuler(new Euler(-1.88*swing,-.26*swing,.13*swing)).add(new Vector3(.385,1.81,0));
-      samples.current[i]={tips:[tip],burst:beat.burst,time:v.filmTime,scatter:v.scatter,visibility:v.visibility};
+      salts[i].uniforms.uTime.value = moment;
     });
   }, -.5);
 
@@ -142,18 +135,17 @@ export function SumoFilm({ visual, calm }: { visual: MutableRefObject<SumoVisual
     <points geometry={data.rim} material={rim} frustumCulled={false} renderOrder={4} />
     <group ref={pavilion}><points geometry={data.roof} material={ink} frustumCulled={false} renderOrder={5} /></group>
     <group ref={standing} visible={false}>
-      {[0,1].map(i=><group key={i} position={[i?2.05:-2.05,0,i?-.26:.28]} rotation={[0,i?-.84:.88,0]}><InkTrail sample={{get current(){return samples.current[i];}}}/></group>)}
-      {data.standing.map(({ body, arm, belt }, index) => <group key={index} position={[index ? 2.05 : -2.05, 0, index ? -.26 : .28]} rotation={[0, index ? -.84 : .88, 0]}>
-        <InkShadow/><points geometry={belt} material={accents[index]} renderOrder={8}/><points geometry={body} material={figures} frustumCulled={false} renderOrder={6} />
+      {data.standing.map(({ body, arm }, index) => <group key={index} position={[index ? 2.05 : -2.05, 0, index ? -.26 : .28]} rotation={[0, index ? -.84 : .88, 0]}>
+        <points geometry={body} material={ink} frustumCulled={false} renderOrder={6} />
         <group ref={index ? rightArmB : rightArmA} position={[.385, 1.81, 0]}>
-          <points geometry={arm} material={figures} frustumCulled={false} renderOrder={7} />
+          <points geometry={arm} material={ink} frustumCulled={false} renderOrder={7} />
         </group>
         <points geometry={data.salt} material={salts[index]} position={saltRelease} frustumCulled={false} renderOrder={8} />
       </group>)}
     </group>
     <group ref={ready} visible={false}>
-      {data.ready.map(({ body, belt }, index) => <group key={index} position={[index ? 1.26 : -1.26, 0, 0]} rotation={[0, index ? -Math.PI / 2 : Math.PI / 2, 0]}>
-        <InkShadow/><points geometry={belt} material={accents[index]} renderOrder={8}/><points geometry={body} material={figures} frustumCulled={false} renderOrder={index ? 6 : 7} />
+      {data.ready.map(({ body }, index) => <group key={index} position={[index ? 1.26 : -1.26, 0, 0]} rotation={[0, index ? -Math.PI / 2 : Math.PI / 2, 0]}>
+        <points geometry={body} material={figures} frustumCulled={false} renderOrder={index ? 6 : 7} />
       </group>)}
     </group>
   </group>;

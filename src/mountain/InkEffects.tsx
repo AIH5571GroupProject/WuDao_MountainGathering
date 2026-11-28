@@ -4,12 +4,12 @@ import { BufferGeometry, Color, Float32BufferAttribute, ShaderMaterial, Vector3,
 import { screenDispersal } from './materials';
 export type InkSample = { tips: Vector3[]; burst: boolean; time: number; scatter: number; visibility: number };
 /** History is measured in scene time, so pause, cuts and reduced motion cannot emit false strikes. */
-export function InkTrail({ sample, color = '#1E2822' }: { sample: MutableRefObject<InkSample>; color?: string }) {
+export function InkTrail({ sample, color = '#788b73' }: { sample: MutableRefObject<InkSample>; color?: string }) {
   const history=useRef<{p:Vector3[];t:number}[]>([]), last=useRef(-1), wasBurst=useRef(false), emitted=useRef(-10);
   const data=useMemo(()=>{const g=new BufferGeometry();g.setAttribute('position',new Float32BufferAttribute(new Float32Array(120*3),3));g.setAttribute('aLife',new Float32BufferAttribute(new Float32Array(120),1));return g;},[]);
   const material=useMemo(()=>new ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uColor:{value:new Color(color)},uScatter:{value:0},uVisibility:{value:0}},
-    vertexShader:`attribute float aLife; varying float vLife; uniform float uScatter; ${screenDispersal} void main(){vLife=aLife;gl_Position=disperseToEdges(projectionMatrix*modelViewMatrix*vec4(position,1.),fract(float(gl_VertexID)*.617),uScatter);gl_PointSize=1.+5.*aLife;}`.replace('fract(float(gl_VertexID)*.617)','fract(position.x*13.17+position.y*7.13)'),
-    fragmentShader:`uniform vec3 uColor;uniform float uVisibility;varying float vLife;void main(){if(vLife<.001)discard;gl_FragColor=vec4(uColor,.55*vLife*uVisibility);#include <colorspace_fragment>}`.replace(';#include',';\n#include'),
+    vertexShader:`attribute float aLife; varying float vLife; uniform float uScatter; ${screenDispersal} void main(){vLife=aLife;gl_Position=disperseToEdges(projectionMatrix*modelViewMatrix*vec4(position,1.),fract(float(gl_VertexID)*.617),uScatter);gl_PointSize=1.+1.6*aLife;}`.replace('fract(float(gl_VertexID)*.617)','fract(position.x*13.17+position.y*7.13)'),
+    fragmentShader:`uniform vec3 uColor;uniform float uVisibility;varying float vLife;void main(){if(vLife<.001||length(gl_PointCoord-.5)>.5)discard;gl_FragColor=vec4(uColor,.24*vLife*uVisibility);#include <colorspace_fragment>}`.replace(';#include',';\n#include'),
   }),[color]);
   useEffect(()=>()=>{data.dispose();material.dispose();},[data,material]);
   useFrame(()=>{

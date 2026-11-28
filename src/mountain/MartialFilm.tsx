@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, type MutableRefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Group, Vector3, type ShaderMaterial } from 'three';
-import { Points, shades } from './filmPoints';
-import { inkMaterial } from './inkMaterial';
+import { kendoPrintMaterial, asKendoCloud } from './kendoPrint';
+import { makePractitioner } from './practitionerGeometry';
 import { martialBeat } from './inkMotion';
 import { InkTrail, InkShadow, InkPlaque, type InkSample } from './InkEffects';
 import { makeBoxingHaze } from './boxingGeometry';
@@ -11,12 +11,6 @@ import { smoothstep, type Vec3 } from './model';
 import { makeMartialEnvironment } from './martialEnvironment';
 
 type Visual = { activeStage: string | null; filmFrame: number; filmTime: number; visibility: number; scatter: number };
-const wood = shades(['#515345', '#69604b', '#8c7559', '#b09874']);
-const skin = shades(['#6f624e', '#8f7b60', '#aa9473', '#c0ae8b']);
-const robes = shades(['#625c43', '#80704e', '#9b845b', '#b29a74']);
-const white = shades(['#64735c', '#88957b', '#a7b096', '#c4c9b3']);
-const blue = shades(['#4c675e', '#688578', '#91a18b']);
-const red = shades(['#7e5946', '#a17a5d', '#bd9b78']);
 const up = new Vector3(0, 1, 0);
 
 function Practitioner({ id, shot, at, facing = 0, role = 0, material, accentMaterial, visual, calm }: {
@@ -26,21 +20,7 @@ function Practitioner({ id, shot, at, facing = 0, role = 0, material, accentMate
   const root = useRef<Group>(null), chest = useRef<Group>(null), staff = useRef<Group>(null);
   const sample = useRef<InkSample>({tips:[],burst:false,time:0,scatter:0,visibility:0});
   const limbs = useRef<(Group | null)[]>([]);
-  const geometry = useMemo(() => {
-    const p = new Points(621 + role * 51);
-    const robe = id === 'shaolin' ? robes : id === 'wingchun' && role === 0 ? wood : white;
-    p.ellipsoid([0, .30, 0], [.29, .42, .17], 1900, robe, .17);
-    p.ellipsoid([0, .92, 0], [.145, .19, .14], 800, skin, .14);
-    p.box([0, .02, .01], [.5, .07, .31], 250, shades(['#121613']), .15);
-    const accent = new Points(529 + role);
-    accent.box([0, .57, .15], [.13, .17, .08], 230, blue, .16);
-    if (id === 'taekwondo' && shot !== 0 && role !== 2) accent.ellipsoid([0, .39, .13], [.26, .32, .07], 270, role === 0 ? blue : red, .16);
-    const segment = new Points(871);
-    segment.limb([0, 0, 0], [0, 1, 0], .085, .065, 420, robe);
-    const hand = new Points(457); hand.ellipsoid([0, 0, 0], [.06, .075, .065], 90, skin, .14);
-    const pole = new Points(638); pole.limb([0, 0, 0], [0, 1, 0], .024, .022, 620, wood);
-    return { accent: accent.geometry(), body: p.geometry(), limb: segment.geometry(), hand: hand.geometry(), staff: pole.geometry() };
-  }, [id, shot, role]);
+  const geometry = useMemo(() => makePractitioner(id,role),[id,role]);
   useEffect(() => () => Object.values(geometry).forEach(g => g.dispose()), [geometry]);
   useFrame(() => {
     if (!root.current || !chest.current || visual.current.filmFrame !== shot || visual.current.activeStage !== id) return;
@@ -130,7 +110,7 @@ function Practitioner({ id, shot, at, facing = 0, role = 0, material, accentMate
     const ends: Vec3[][] = [];
     for (let side = 0; side < 2; side++) {
       const s = side === 0 ? -1 : 1;
-      const shoulder = bodyPoint([s * .23, .60, .015]);
+      const shoulder = bodyPoint([s * .255, .75, .015]);
       const h = hands[side];
       const elbow: Vec3 = [(shoulder[0] + h[0]) / 2 + s * .1, (shoulder[1] + h[1]) / 2 - .17, .23];
       ends.push([shoulder, elbow], [elbow, h], [bodyPoint([s * .16, 0, 0]), knees[side]], [knees[side], feet[side]]);
@@ -141,44 +121,45 @@ function Practitioner({ id, shot, at, facing = 0, role = 0, material, accentMate
       node.position.set(...a); node.scale.y = axis.length(); node.quaternion.setFromUnitVectors(up, axis.normalize());
     });
     hands.forEach((h, i) => limbs.current[8 + i]?.position.set(...h));
+    feet.forEach((f, i) => limbs.current[10 + i]?.position.set(...f));
     const tip = id === 'taekwondo' && shot === 1 && role === 0 ? feet[1] : hands[1];
     const poleTip = id === 'shaolin' && shot < 2 ? new Vector3(...hands[1]).add(new Vector3(...hands[1]).sub(new Vector3(...hands[0])).normalize().multiplyScalar(1.0)) : new Vector3(...tip);
     sample.current = {tips:[new Vector3(...tip),poleTip],burst:beat.burst && shot < 2,time:t,scatter:visual.current.scatter,visibility:visual.current.visibility};
   }, -.1);
   return <group ref={root} position={at}>
-    <InkShadow visual={visual}/><InkTrail sample={sample} color={role === 0 ? "#2D526B" : "#B84336"}/>
+    <InkShadow visual={visual}/><InkTrail sample={sample} color="#788b73"/>
     <group ref={chest}>
       <points geometry={geometry.accent} material={accentMaterial} renderOrder={7}/>
       <points geometry={geometry.body} material={material} frustumCulled={false} renderOrder={5} />
     </group>
       {Array.from({ length: 8 }, (_, i) => <group key={i} ref={node => { limbs.current[i] = node; }}>
-        <points geometry={geometry.limb} material={material} frustumCulled={false} renderOrder={5} />
+        <points geometry={i % 4 >= 2 ? geometry.trouser : geometry.limb} material={material} frustumCulled={false} renderOrder={5} />
       </group>)}
       {[0, 1].map(i => <group key={i} ref={node => { limbs.current[8 + i] = node; }}><points geometry={geometry.hand} material={material} renderOrder={6} /></group>)}
+      {[0, 1].map(i => <group key={'foot'+i} ref={node => { limbs.current[10 + i] = node; }}><points geometry={geometry.foot} material={material} renderOrder={6} /></group>)}
       {id === 'shaolin' && shot < 2 && <group ref={staff}><points geometry={geometry.staff} material={material} frustumCulled={false} renderOrder={6} /></group>}
   </group>;
 }
 
 export function MartialFilm({ id, visual, calm }: { id: MartialFilmId; visual: MutableRefObject<Visual>; calm: boolean }) {
   const root = useRef<Group>(null), shots = useRef<(Group | null)[]>([]);
-  const scenes = useMemo(() => [0, 1, 2].map(shot => ({ environment: makeMartialEnvironment(id, shot), haze: makeBoxingHaze(shot, true) })), [id]);
+  const scenes = useMemo(() => [0, 1, 2].map(shot => ({ environment: Object.fromEntries(Object.entries(makeMartialEnvironment(id, shot)).map(([key,g])=>[key,asKendoCloud(g,true)])), haze: asKendoCloud(makeBoxingHaze(shot, true),true) })), [id]);
   const materials = useMemo(() => ({
-    near: inkMaterial('background'), middle: inkMaterial('background'), far: inkMaterial('background'),
-    actor: inkMaterial('actor'), red: inkMaterial('accent','#B84336'), blue: inkMaterial('accent','#2D526B'),
-    fog: inkMaterial('mist'),
+    near: kendoPrintMaterial(9.6,.65,true), middle: kendoPrintMaterial(9.6,.62,true), far: kendoPrintMaterial(9.6,.5,true),
+    actor: kendoPrintMaterial(5.4), trim: kendoPrintMaterial(5.4), fog: kendoPrintMaterial(9.6,.015,true),
   }), [id]);
   useEffect(() => () => {
     scenes.forEach(s => { Object.values(s.environment).forEach(g => g.dispose()); s.haze.dispose(); });
     Object.values(materials).forEach(m => m.dispose());
   }, [scenes, materials]);
-  useFrame(({ gl }) => {
+  useFrame(({ gl, size }) => {
     const v = visual.current;
     if (!root.current) return;
     root.current.visible = v.activeStage === id && v.visibility > .001;
     shots.current.forEach((s, i) => { if (s) s.visible = i === v.filmFrame; });
     if (!root.current.visible) return;
     Object.values(materials).forEach(m => {
-      m.uniforms.uDpr.value = gl.getPixelRatio(); m.uniforms.uTime.value = calm ? 0 : v.filmTime;
+      m.uniforms.uViewport.value.set(size.width*gl.getPixelRatio(),size.height*gl.getPixelRatio()); m.uniforms.uDpr.value = gl.getPixelRatio(); m.uniforms.uTime.value = calm ? 0 : v.filmTime;
       m.uniforms.uVisibility.value = v.visibility; m.uniforms.uScatter.value = v.scatter;
     });
   }, -.5);
@@ -194,7 +175,7 @@ export function MartialFilm({ id, visual, calm }: { id: MartialFilmId; visual: M
         const x = formation ? (role % 4 - 1.5) * 1.9 + Math.floor(role / 4) * .95 : count === 1 ? 0 : count === 3 ? [-1.45, 1.45, 0][role] : (role - .5) * 2.1;
         const z = formation ? -Math.floor(role / 4) * 2 : 0;
         const facing = count === 2 ? (role === 0 ? 1.12 : -1.12) : 0;
-        return <Practitioner key={role} id={id} shot={shot} at={[x, 0, z]} role={role} facing={facing} material={materials.actor} accentMaterial={role === 0 ? materials.blue : materials.red} visual={visual} calm={calm} />;
+        return <Practitioner key={role} id={id} shot={shot} at={[x, 0, z]} role={role} facing={facing} material={materials.actor} accentMaterial={materials.trim} visual={visual} calm={calm} />;
       })}
       <points geometry={scene.haze} material={materials.fog} frustumCulled={false} renderOrder={9} />
     </group>;

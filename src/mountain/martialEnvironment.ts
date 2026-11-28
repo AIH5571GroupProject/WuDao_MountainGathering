@@ -90,6 +90,12 @@ function hall(near: Points, mid: Points, far: Points, shot: number) {
     windowFrame(mid, 0, 4.15, -5.9, 3.1, .65);
     mid.box([0, .04, -2.4], [4.5, .06, 3.5], 600, stone, .17);
   } else if (shot === 1) {
+    // A wing-chun wooden dummy stays at the side, outside the clear sparring stage.
+    beam(mid,[-3.8,.15,-2.4],[-3.8,1.9,-2.4],.16,850);
+    beam(mid,[-3.8,1.5,-2.4],[-3.2,1.48,-1.95],.045,220);
+    beam(mid,[-3.8,1.28,-2.4],[-4.3,1.28,-1.98],.045,220);
+    beam(mid,[-3.8,.88,-2.4],[-3.23,.88,-1.93],.045,220);
+    beam(mid,[-3.8,.65,-2.4],[-3.55,.16,-1.9],.06,260);
     // The exchange takes place in a furnished practice room, with a window wall on the left.
     for (const z of [-4, -.8, 2.4]) {
       for (const y of [1.2, 2.5, 3.8]) {

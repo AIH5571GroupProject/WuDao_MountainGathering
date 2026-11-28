@@ -1,4 +1,5 @@
 import type { Vec3 } from './model';
+import { KendoCloud } from './KendoCloud';
 import { Points, shades } from './filmPoints';
 
 const graphite = shades(['#4d5048', '#63655c', '#7d7a6d', '#999386', '#bab0a0']);
@@ -134,30 +135,25 @@ export function makeSpeedBag() {
 export type BoxingFigureKind = 'hood' | 'speed' | 'coach' | 'strength' | 'corner';
 
 export function makeBoxingFigure(kind: BoxingFigureKind) {
-  const index = ['hood', 'speed', 'coach', 'strength', 'corner'].indexOf(kind);
-  const make = (seed: number) => new Points(seed + index * 47, 2.2);
-  const body = make(15), arm = make(31), forearm = make(48), glove = make(64), thigh = make(79), calf = make(95), shoe = make(110);
-  const hooded = kind === 'hood', strong = kind === 'strength', secondary = kind === 'coach' || kind === 'corner';
-  const top = hooded ? hoodie : strong ? chalk : secondary ? graphite : olive;
-  const legs = hooded ? graphite : olive;
-  const complexion = secondary ? graphite : hide;
-  body.ellipsoid([0, .34, 0], [strong ? .28 : .25, .40, .153], 1610, top, .195);
-  body.ellipsoid([0, .025, -.015], [.212, .15, .141], 410, legs, .185);
-  body.ellipsoid([0, .72, .014], [.083, .124, .081], 265, hooded ? top : complexion, .16);
-  body.ellipsoid([0, .88, .044], [.133, .173, .121], 810, hooded ? chalk : complexion, .16);
-  if (hooded) {
-    body.ellipsoid([0, .925, -.006], [.18, .208, .141], 940, hoodie, .18);
-    body.ellipsoid([0, .889, .113], [.096, .119, .028], 380, hair, .16);
-  } else {
-    body.ellipsoid([0, .965, .004], [.131, .103, .119], 430, secondary ? graphite : hair, .155);
-    body.ellipsoid([0, .88, .146], [.039, .042, .035], 128, complexion, .135);
-  }
-  arm.limb([0, .02, 0], [0, 1, 0], .101, .075, 525, strong || secondary ? complexion : top);
-  forearm.limb([0, .02, 0], [0, 1, 0], .079, .053, 475, hooded ? top : complexion);
-  glove.ellipsoid([0, 0, 0], strong ? [.085, .046, .103] : [.09, .094, .108], 425, kind === 'speed' ? wrap : strong || hooded ? chalk : complexion, .172);
-  thigh.limb([0, .02, 0], [0, 1, 0], .112, .083, 548, legs);
-  calf.limb([0, .02, 0], [0, 1, 0], .084, .06, 488, legs);
-  shoe.ellipsoid([0, 0, .035], [.075, .06, .129], 300, hair, .165);
-  return { body: body.geometry(), arm: arm.geometry(), forearm: forearm.geometry(), glove: glove.geometry(),
-    thigh: thigh.geometry(), calf: calf.geometry(), shoe: shoe.geometry() };
+ const light=kind==='coach'||kind==='corner', tone=light?.45:.075;
+ const body=new KendoCloud(15),arm=new KendoCloud(31),forearm=new KendoCloud(48),glove=new KendoCloud(64),thigh=new KendoCloud(79),calf=new KendoCloud(95),shoe=new KendoCloud(110);
+ // Boxer: flat shoulder line, compact rib cage and tapered waist; no ball-shaped head/belly.
+ body.tube([0,.03,0],[0,.58,0],.165,.225,1300,tone,.17);
+ body.box([0,.56,0],.44,.10,.23,160,tone);
+ body.tube([0,.59,0],[0,.75,.01],.08,.07,180,.36,.14);
+ body.ellipsoid([0,.885,.018],[.108,.146,.10],650,.36,.14);
+ body.ellipsoid([0,.993,-.015],[.101,.051,.094],200,.08,.13);
+ body.tube([0,-.025,0],[0,.055,0],.18,.18,250,light?.12:.62,.15);
+ if(kind==='hood'){
+  body.ellipsoid([0,.89,-.04],[.142,.177,.124],430,tone+.07,.15);
+  for(const side of [-1,1])body.tube([side*.065,.69,.14],[side*.095,.45,.16],.009,.009,70,.65,.10);
+ }
+ for(let fold=0;fold<4;fold++)for(let j=0;j<65;j++){const t=j/64;body.dot((fold-1.5)*.07,.08+t*.43,.15-.035*t,tone+.15+.05*fold,.115);}
+ arm.tube([0,0,0],[0,1,0],.080,.061,600,tone,.16);
+ forearm.tube([0,0,0],[0,1,0],.066,.047,550,light?.45:.28,.15);
+ glove.tube([0,-.06,0],[0,.07,.025],.075,.065,340,light?.12:.26,.145);
+ thigh.tube([0,0,0],[0,1,0],.094,.076,620,tone+.03,.16);
+ calf.tube([0,0,0],[0,1,0],.077,.055,560,tone+.03,.15);
+ shoe.tube([0,-.025,-.025],[0,-.025,.10],.053,.055,230,.12,.14);
+ return {body:body.build(),arm:arm.build(),forearm:forearm.build(),glove:glove.build(),thigh:thigh.build(),calf:calf.build(),shoe:shoe.build()};
 }
