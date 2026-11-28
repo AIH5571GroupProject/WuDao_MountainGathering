@@ -1,4 +1,5 @@
 import { trainingFilms, type TrainingFilmId } from './trainingFilm';
+import {isDirectedFilm,isRitualShot} from './cinemaRig';
 import { mountainArenas } from './model';
 
 type Props = {
@@ -18,6 +19,7 @@ type Props = {
 export function TrainingPreparation({ arenaId, gameAvailable, language, shot, settled, paused, fallback, onShot, onPause, onPlay, onBack }: Props) {
   const tx = (zh: string, en: string) => language === 'zh' ? zh : en;
   const boxing = arenaId === 'boxing';
+  const ritual=isDirectedFilm(arenaId)&&isRitualShot(arenaId,shot);
   const hasGuide = arenaId === 'shaolin' || arenaId === 'wingchun' || arenaId === 'taekwondo';
   const arena = mountainArenas.find(item => item.id === arenaId)!;
   const number = mountainArenas.indexOf(arena) + 1;
@@ -46,10 +48,10 @@ export function TrainingPreparation({ arenaId, gameAvailable, language, shot, se
             onClick={() => onShot(index)} aria-pressed={shot === index} disabled={!settled}><small aria-hidden="true">0{index + 1}</small>{tx(item.title, item.en)}</button>)}
         </div>
         {!fallback && !(boxing && last) && <button className="journey-button sumo-film-pause" type="button" onClick={onPause} disabled={!settled}>
-          {last ? (paused ? tx('恢复动效', 'Resume motion') : tx('暂停动效', 'Pause motion')) : (paused ? tx('继续', 'Play') : tx('暂停', 'Pause'))}
+          {ritual ? (paused?tx('继续画卷','Resume tableau'):tx('暂停画卷','Pause tableau')) : last ? (paused ? tx('恢复动效', 'Resume motion') : tx('暂停动效', 'Pause motion')) : (paused ? tx('继续', 'Play') : tx('暂停', 'Pause'))}
         </button>}
         {!last
-          ? <button className="journey-button sumo-film-next" type="button" onClick={() => onShot(shots.length - 1)} disabled={!settled}>{tx('跳到' + shots[2].title, 'Skip to ' + shots[2].en)} <span aria-hidden="true">→</span></button>
+          ? <button className="journey-button sumo-film-next" type="button" onClick={() => onShot(ritual?shot+1:shots.length - 1)} disabled={!settled}>{ritual?tx('下一幕 · '+shots[shot+1].title,'Next · '+shots[shot+1].en):tx('跳到' + shots[2].title, 'Skip to ' + shots[2].en)} <span aria-hidden="true">→</span></button>
           : <button className="journey-button journey-primary" id={`${arenaId}-enter`} type="button" onClick={onPlay} disabled={!settled}>{hasGuide ? tx('查看本章导览', 'Open chapter guide') : tx('进入' + arena.cn, 'Enter ' + arena.en)} <span aria-hidden="true">→</span></button>}
       </div>
     </div>

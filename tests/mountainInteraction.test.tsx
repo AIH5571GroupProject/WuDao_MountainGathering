@@ -186,9 +186,9 @@ describe('mountain journey UI (renderer boundary mocked)', () => {
     fireEvent.keyDown(window, { key: '3' });
     expect(renderer.props!.command.id).toBe('taekwondo');
     act(() => renderer.props!.onArrive('taekwondo'));
-    fireEvent.click(screen.getByRole('button', { name: '继续', exact: true }));
+    fireEvent.click(screen.getByRole('button', { name: '继续画卷', exact: true }));
     expect(renderer.props!.filmPaused).toBe(false);
-    fireEvent.click(screen.getByRole('button', { name: '暂停', exact: true }));
+    fireEvent.click(screen.getByRole('button', { name: '暂停画卷', exact: true }));
     expect(renderer.props!.filmPaused).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Switch language' }));
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Taekwondo');

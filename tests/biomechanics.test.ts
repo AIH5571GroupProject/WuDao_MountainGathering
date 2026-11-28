@@ -27,7 +27,7 @@ describe('world-space supports and articulated push-up',()=>{
  it('holds the push-up lockout for 150 ms and moves the Wing Chun camera down and forward',()=>{
   expect(pushUpPose(.14).height).toBe(1);expect(pushUpPose(.17).height).toBeLessThan(1);
   const arena=mountainArenas.find(a=>a.id==='wingchun')!;
-  const a=martialCameraPose(arena,0,0),b=martialCameraPose(arena,0,5.8);
+  const a=martialCameraPose(arena,0,0),b=martialCameraPose(arena,0,12);
   expect(a.eye[1]-b.eye[1]).toBeGreaterThan(6);expect(new Vector3(...a.eye).distanceTo(new Vector3(...a.target))).toBeGreaterThan(new Vector3(...b.eye).distanceTo(new Vector3(...b.target)));
  });
 });

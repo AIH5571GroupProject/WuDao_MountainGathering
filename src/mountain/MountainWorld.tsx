@@ -13,6 +13,7 @@ import { SumoFilm } from './SumoFilm';
 import { MartialFilm } from './MartialFilm';
 import { BoxingFilm } from './BoxingFilm';
 import { isTrainingFilm, trainingFilmPose, trainingFilms } from './trainingFilm';
+import {isDirectedFilm,isRitualShot,directorLens,parallaxEye,PARALLAX_DAMPING} from './cinemaRig';
 import { particleTransition } from './transition';
 import { createActorMaterial, createFieldMaterial } from './materials';
 
@@ -20,7 +21,7 @@ type Props = { command: CameraCommand; phase: Phase; arena: MountainArena | null
   filmShot: number; filmPaused: boolean; onFilmShotReady: (shot: number) => void; onFilmShotEnd: (shot: number) => void;
   onEnter: (id: ArenaId) => void; onHover: (id: ArenaId | null) => void; onArrive: (id: ArenaId) => void; onOverview: () => void;
   onProgress: (value: number) => void; onPullBack: () => void; onChapter: () => void; onEncounter: () => void; onReady: () => void; onError: (message: string) => void; onToggleSparring: () => void };
-type Visual = { arrival: number; visibility: number; page: number; scatter: number; stage: number; activeStage: ArenaId | null; time: number; fightTime: number; pointer: THREE.Vector3; pointerInside: boolean;
+type Visual = { arrival: number; visibility: number; page: number; scatter: number; stage: number; activeStage: ArenaId | null; time: number; fightTime: number; pointer: THREE.Vector3; pointerInside: boolean; cinemaPointer: THREE.Vector2;
   ripple: THREE.Vector3; rippleAt: number; hovered: ArenaId | null; filmFrame: number; filmTime: number };
 type VRef = MutableRefObject<Visual>;
 
@@ -32,7 +33,9 @@ function CameraJourney({ command, phase, arena, visual, controls, calm, filmShot
   const animation = useRef<{ start: number; duration: number; curve: THREE.Curve<THREE.Vector3>; targetFrom: THREE.Vector3; targetTo: THREE.Vector3;
     kind: CameraCommand['kind']; arenaId?: ArenaId; pageFrom: number; stageSwapped?: boolean } | null>(null);
   const lens = useRef('');
-  const filmCut = useRef<{ fromEye: THREE.Vector3; fromTarget: THREE.Vector3; toEye: THREE.Vector3; toTarget: THREE.Vector3; elapsed: number; shot: number } | null>(null);
+  const directorPointer=useRef(new THREE.Vector2());
+  const lastDirectorReport=useRef(0);
+  const filmCut = useRef<{ fromEye: THREE.Vector3; fromTarget: THREE.Vector3; toEye: THREE.Vector3; toTarget: THREE.Vector3; elapsed: number; shot: number; fromFov?:number; toFov?:number } | null>(null);
   const now = useRef(0), lastReport = useRef(0), returnIssued = useRef(false);
   const calmRef = useRef(calm); calmRef.current = calm;
   useEffect(() => {
@@ -81,7 +84,7 @@ function CameraJourney({ command, phase, arena, visual, controls, calm, filmShot
     c.enabled = false;
   }, [command, camera, controls, visual]);
 
-  useFrame(({ size }, delta) => {
+  useFrame(({ size,gl }, delta) => {
     if (camera instanceof THREE.PerspectiveCamera && size.width && size.height) {
       const { activeStage: stage, filmFrame } = visual.current;
       const offset = stage === 'kendo' ? .095 : stage === 'sumo' ? (filmFrame === 0 ? .012 : .07) : stage === 'boxing' ? .058 : 0;
@@ -144,7 +147,9 @@ function CameraJourney({ command, phase, arena, visual, controls, calm, filmShot
       if (!filmCut.current && frame.filmFrame !== filmShot) {
         const pose = trainingFilmPose(arena, filmShot);
         filmCut.current = { shot: filmShot, elapsed: 0, fromEye: camera.position.clone(), fromTarget: c.target.clone(),
-          toEye: new THREE.Vector3(...pose.eye), toTarget: new THREE.Vector3(...pose.target) };
+          toEye: new THREE.Vector3(...pose.eye), toTarget: new THREE.Vector3(...pose.target),
+          ...(isDirectedFilm(arena.id)&&camera instanceof THREE.PerspectiveCamera?{fromFov:camera.fov,toFov:directorLens(arena.id,filmShot,size.width/size.height)}:{}) };
+        if(isDirectedFilm(arena.id))directorPointer.current.set(0,0);
       }
       const cut = filmCut.current;
       if (cut) {
@@ -155,6 +160,7 @@ function CameraJourney({ command, phase, arena, visual, controls, calm, filmShot
         camera.position.lerpVectors(cut.fromEye, cut.toEye, ease);
         c.target.lerpVectors(cut.fromTarget, cut.toTarget, ease);
         camera.lookAt(c.target);
+        if(camera instanceof THREE.PerspectiveCamera&&cut.fromFov!==undefined&&cut.toFov!==undefined){camera.fov=THREE.MathUtils.lerp(cut.fromFov,cut.toFov,ease);camera.updateProjectionMatrix();}
         const morph = particleTransition(t, 0, 0, calm);
         frame.scatter = morph.scatter;
         frame.visibility = morph.visibility;
@@ -166,7 +172,7 @@ function CameraJourney({ command, phase, arena, visual, controls, calm, filmShot
       } else if (!document.hidden && (!filmPaused || (arena.id === 'boxing' && frame.filmFrame === 2))) {
         const previous = frame.filmTime;
         frame.filmTime += Math.min(delta, .25);
-        const animatedCamera = frame.filmFrame === 0 || (arena.id === 'boxing' && frame.filmFrame === 1);
+        const animatedCamera = !isDirectedFilm(arena.id) && frame.filmFrame === 0;
         if (animatedCamera && !calm) {
           const pose = trainingFilmPose(arena, frame.filmFrame, frame.filmTime);
           camera.position.set(...pose.eye);
@@ -175,6 +181,18 @@ function CameraJourney({ command, phase, arena, visual, controls, calm, filmShot
         }
         const duration = trainingFilms[arena.id].shots[frame.filmFrame].duration / 1000;
         if (duration && previous < duration && frame.filmTime >= duration) onFilmShotEnd(frame.filmFrame);
+      }
+      if(!filmCut.current&&isDirectedFilm(arena.id)){
+        const pose=trainingFilmPose(arena,frame.filmFrame,calm?0:frame.filmTime);
+        const pointer=visual.current.pointerInside&&!calm?visual.current.cinemaPointer:new THREE.Vector2();
+        directorPointer.current.lerp(pointer,PARALLAX_DAMPING);
+        camera.position.set(...parallaxEye(pose.eye,pose.target,directorPointer.current.x,directorPointer.current.y,arena.elevation+.32));
+        c.target.set(...pose.target);camera.lookAt(c.target);
+        if(camera instanceof THREE.PerspectiveCamera){camera.fov=directorLens(arena.id,frame.filmFrame,size.width/size.height,calm?0:frame.filmTime);camera.updateProjectionMatrix();}
+        if(import.meta.env.DEV&&now.current-lastDirectorReport.current>.15){
+          gl.domElement.dataset.director=JSON.stringify({arena:arena.id,shot:frame.filmFrame,time:frame.filmTime,eye:camera.position.toArray(),target:c.target.toArray(),baseEye:pose.eye,parallax:directorPointer.current.toArray(),paused:filmPaused,ritual:isRitualShot(arena.id,frame.filmFrame)});
+          lastDirectorReport.current=now.current;
+        }
       }
     } else {
       if (phaseRef.current === 'overview') {
@@ -345,13 +363,17 @@ function MountainScene(props: Props & { visual: VRef }) {
 }
 
 export default function MountainWorld(props: Props) {
-  const visual = useRef<Visual>({ arrival: props.phase === 'welcome' ? 0 : 1, visibility: 1, page: 0, scatter: 0, stage: 0, activeStage: null, time: 0, fightTime: .5, pointer: new THREE.Vector3(1e5, 1e5, 1e5), pointerInside: false,
+  const visual = useRef<Visual>({ arrival: props.phase === 'welcome' ? 0 : 1, visibility: 1, page: 0, scatter: 0, stage: 0, activeStage: null, time: 0, fightTime: .5, pointer: new THREE.Vector3(1e5, 1e5, 1e5), pointerInside: false, cinemaPointer: new THREE.Vector2(),
     ripple: new THREE.Vector3(), rippleAt: -100, hovered: null, filmFrame: 0, filmTime: 0 });
   const hovered = useRef<ArenaId | null>(null);
   const onHover = (id: ArenaId | null) => { visual.current.hovered = id; hovered.current = id; props.onHover(id); };
   const phase = useRef(props.phase); phase.current = props.phase;
   const wheelIntent = useRef(0);
-  return <div className="mountain-canvas" onPointerMove={() => { visual.current.pointerInside = true; }} onPointerLeave={() => { visual.current.pointerInside = false; onHover(null); }}
+  return <div className="mountain-canvas" onPointerMove={(event) => {
+      visual.current.pointerInside = true;
+      const r=event.currentTarget.getBoundingClientRect();
+      visual.current.cinemaPointer.set(THREE.MathUtils.clamp((event.clientX-r.left)/r.width*2-1,-1,1),THREE.MathUtils.clamp(1-(event.clientY-r.top)/r.height*2,-1,1));
+    }} onPointerLeave={() => { visual.current.pointerInside = false; onHover(null); }}
     onWheelCapture={(e) => {
       if (phase.current !== 'overview' || !hovered.current || e.deltaY > 0) { wheelIntent.current = 0; return; }
       wheelIntent.current += -e.deltaY;

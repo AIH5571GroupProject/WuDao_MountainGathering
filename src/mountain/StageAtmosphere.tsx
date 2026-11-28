@@ -4,6 +4,8 @@ import {Color,ShaderMaterial} from 'three';
 import {KendoCloud} from './KendoCloud';
 import {kendoPrintMaterial} from './kendoPrint';
 import {screenDispersal} from './materials';
+import {isRitualShot} from './cinemaRig';
+import {RitualDust} from './RitualDust';
 
 type StageVisual={activeStage:string|null;filmTime:number;filmFrame:number;visibility:number;scatter:number};
 type StageId='shaolin'|'wingchun'|'taekwondo'|'boxing';
@@ -46,5 +48,5 @@ export function StageAtmosphere({id,shot,visual}:{id:StageId;shot:number;visual:
  fragmentShader:`uniform vec3 uPaper;uniform float uVisibility;varying float vSeed;void main(){float r=length(gl_PointCoord-.5)*2.;float a=exp(-4.*r*r)*(1.-smoothstep(.5,1.,r))*.021*uVisibility;gl_FragColor=vec4(uPaper,a);\n#include <colorspace_fragment>\n}`}),[]);
  useEffect(()=>()=>{foreground.dispose();mist.dispose();frame.dispose();veil.dispose();},[foreground,mist,frame,veil]);
  useFrame(({gl,size})=>{const v=visual.current;if(v.activeStage!==id||v.filmFrame!==shot)return;for(const m of [frame,veil]){m.uniforms.uTime.value=v.filmTime;m.uniforms.uVisibility.value=v.visibility;m.uniforms.uScatter.value=v.scatter;m.uniforms.uDpr.value=gl.getPixelRatio();}frame.uniforms.uViewport.value.set(size.width*gl.getPixelRatio(),size.height*gl.getPixelRatio());});
- return <><points geometry={foreground} material={frame} frustumCulled={false} renderOrder={8}/><points geometry={mist} material={veil} frustumCulled={false} renderOrder={9}/></>;
+ return <><points geometry={foreground} material={frame} frustumCulled={false} renderOrder={8}/><points geometry={mist} material={veil} frustumCulled={false} renderOrder={9}/>{isRitualShot(id,shot)&&<RitualDust visual={visual}/>}</>;
 }
