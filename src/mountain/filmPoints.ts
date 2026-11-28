@@ -6,7 +6,7 @@ export class Points {
   private positions: number[] = [];
   private colors: number[] = [];
   private styles: number[] = [];
-  constructor(private seed: number) {}
+  constructor(private seed: number, private density = 1) {}
 
   random() {
     this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0;
@@ -23,6 +23,7 @@ export class Points {
   }
 
   box([x, y, z]: Vec3, [w, h, d]: Vec3, count: number, palette: Color[], size: number) {
+    count *= this.density;
     for (let i = 0; i < count; i++) {
       const a = this.range(-1, 1), b = this.range(-1, 1);
       const sign = this.random() < .5 ? -1 : 1;
@@ -33,6 +34,7 @@ export class Points {
   }
 
   ellipsoid([x, y, z]: Vec3, radii: Vec3, count: number, palette: Color[], size = .21) {
+    count *= this.density;
     for (let i = 0; i < count; i++) {
       const v = this.range(-1, 1), a = this.range(0, 2 * Math.PI), r = Math.sqrt(1 - v * v);
       const u = r * Math.cos(a), w = r * Math.sin(a);
@@ -42,6 +44,7 @@ export class Points {
   }
 
   limb(from: Vec3, to: Vec3, radius: number, endRadius: number, count: number, palette: Color[]) {
+    count *= this.density;
     const a = new Vector3(...from), axis = new Vector3(...to).sub(a);
     const cross = new Vector3(0, 0, 1).cross(axis).normalize();
     if (!cross.lengthSq()) cross.set(1, 0, 0);

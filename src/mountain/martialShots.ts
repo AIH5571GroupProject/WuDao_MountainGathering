@@ -21,7 +21,7 @@ export const martialFilms = {
 export type MartialFilmId = keyof typeof martialFilms;
 
 export function martialCameraPose(arena: MountainArena, shot: number, time = 0) {
-  const distance = [10.4, 6.8, 5.1][shot] ?? 10.4;
+  const distance = [10.4, 6.8, 6.9][shot] ?? 10.4;
   const glide = Math.min(1, time / 6) * .65;
   return {
     eye: filmWorldPoint(arena, [0, shot === 0 ? 1.8 : 1.65, distance - glide]),

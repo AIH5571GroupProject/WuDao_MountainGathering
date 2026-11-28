@@ -10,7 +10,7 @@ export const boxingShots = [
   {
     title: '找拍', en: 'Find the rhythm', caption: '拳馆一角，速度球在灯下往复，短促的回弹逐渐连成节拍。', captionEn: 'Under a gym light, the speed bag rebounds in a steady rhythm.',
     credit: '《百万美元宝贝》 · 2004', creditEn: 'Million Dollar Baby · 2004', duration: 6500,
-    eye: [1.65, 2.02, 6.05], target: [.06, 1.82, -.6],
+    eye: [1.65, 1.85, 6.8], target: [.06, 1.40, -.6],
   },
   {
     title: '蓄势', en: 'Strength', caption: '镜头贴近帆布，拳手单臂下沉、撑起，反复练习。', captionEn: 'From canvas height, watch the boxer repeat one-arm push-ups.',

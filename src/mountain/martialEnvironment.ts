@@ -66,7 +66,6 @@ function temple(near: Points, mid: Points, far: Points, shot: number) {
     const z = Math.abs(x) > 4 ? 2.2 : -2.8;
     pine(near, x, z, 5.8 + Math.abs(x) * .11, x > 0 ? -.25 : .2);
   }
-  for (let z = -4; z < 5; z += .9) beam(mid, [-7, .015, z], [7, .015, z], .012, 210, stone);
   for (let x = -6.4; x <= 6.4; x += 1.6) beam(mid, [x, .015, -4.5], [x, .015, 5], .012, 150, stone);
   if (shot === 1) {
     // Short racks at the sides keep the foreground connected to the staff practice.
@@ -151,6 +150,10 @@ function dojang(near: Points, mid: Points, far: Points, shot: number) {
     far.box([0, .72, -6.5], [14, 1.35, .08], 1100, wood, .19);
     for (const x of [-6, 6]) beam(near, [x, .02, 2], [x, 6.3, 2], .12, 460);
   } else {
+    beam(mid, [-7,3.45,-6.7], [7,3.45,-6.7], .045, 700);
+    beam(mid, [-7,3.45,-6.7], [0,4.35,-6.7], .04, 450);
+    beam(mid, [0,4.35,-6.7], [7,3.45,-6.7], .04, 450);
+    for(const x of [-6,6]) beam(mid,[x,0,-6.7],[x,3.45,-6.7],.09,400);
     for (let row = 0; row < 5; row++) {
       const y = .25 + row * .58, z = -5 - row * .75;
       far.box([0, y, z], [18, .18, .62], 750, stone, .18);

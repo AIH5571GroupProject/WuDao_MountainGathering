@@ -95,12 +95,12 @@ export function makeRingSurroundings() {
 }
 
 export function makeRikishi(side: number, ready: boolean) {
-  const body = new Points(90 + side), arm = new Points(298 + side);
+  const body = new Points(90 + side, 2.2), arm = new Points(298 + side, 2.2), sash = new Points(508+side, 2.2);
   const belt = belts[side];
   const hip: Vec3 = ready ? [0, .78, -.20] : [0, 1.08, 0];
   const shoulder: Vec3 = ready ? [0, 1.28, .27] : [0, 1.81, 0];
   body.ellipsoid(ready ? [0, 1.04, .04] : [0, 1.48, .01], ready ? [.47, .37, .56] : [.47, .58, .34], 1690, skin);
-  body.ellipsoid(hip, [.45, .235, .35], 1150, belt, .198);
+  sash.ellipsoid(hip, [.45, .235, .35], 1150, belt, .198);
   const head: Vec3 = ready ? [0, 1.43, .55] : [0, 2.11, .035];
   body.ellipsoid(head, [.226, .259, .217], 680, skin, .17);
   const hair = shades(['#282d25', '#444337', '#6a5d48']);
@@ -125,7 +125,7 @@ export function makeRikishi(side: number, ready: boolean) {
       body.ellipsoid(hand, [.099, .091, .101], 160, skin, .17);
     }
   }
-  return { body: body.geometry(), arm: arm.geometry() };
+  return { body: body.geometry(), arm: arm.geometry(), belt: sash.geometry() };
 }
 
 export function makeSalt() {

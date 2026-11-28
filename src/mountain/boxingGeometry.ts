@@ -135,7 +135,7 @@ export type BoxingFigureKind = 'hood' | 'speed' | 'coach' | 'strength' | 'corner
 
 export function makeBoxingFigure(kind: BoxingFigureKind) {
   const index = ['hood', 'speed', 'coach', 'strength', 'corner'].indexOf(kind);
-  const make = (seed: number) => new Points(seed + index * 47);
+  const make = (seed: number) => new Points(seed + index * 47, 2.2);
   const body = make(15), arm = make(31), forearm = make(48), glove = make(64), thigh = make(79), calf = make(95), shoe = make(110);
   const hooded = kind === 'hood', strong = kind === 'strength', secondary = kind === 'coach' || kind === 'corner';
   const top = hooded ? hoodie : strong ? chalk : secondary ? graphite : olive;
