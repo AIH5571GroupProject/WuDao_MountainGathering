@@ -29,6 +29,7 @@ export default function MountainApp() {
   const [language, setLanguage] = useState<'zh' | 'en'>('zh');
   const tx = (zh: string, en: string) => language === 'zh' ? zh : en;
   const [phase, setPhase] = useState<Phase>('welcome');
+  const [guideOpen, setGuideOpen] = useState(false);
   const [activeId, setActiveId] = useState<ArenaId | null>(null), [hovered, setHovered] = useState<ArenaId | null>(null);
   const [visits, setVisits] = useState<ArenaId[]>(readVisits), [quality, setQuality] = useState<Quality>('balanced');
   const [calm, setCalm] = useState(() => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
@@ -47,7 +48,7 @@ export default function MountainApp() {
   const pageIntent = useRef<'details' | 'game'>('details');
   const kendoPreparation = phase === 'details' && activeId === 'kendo';
   const filmId = isTrainingFilm(activeId) ? activeId : null;
-  const filmPreparation = phase === 'details' && filmId !== null;
+  const filmPreparation = phase === 'details' && filmId !== null && !guideOpen;
   const filmTransition = filmId !== null && phase === 'opening';
   const filmSettled = filmReadyShot === filmShot || Boolean(error);
   const atEntrance = phase === 'welcome' || phase === 'arrival';
@@ -62,6 +63,7 @@ export default function MountainApp() {
   }, [sound]);
   const enter = useCallback((id: ArenaId) => {
     if (!mountainArenas.some((a) => a.id === id)) return;
+    setGuideOpen(false);
     if (id === 'kendo' && intentRef.current !== 'kendo') { setKendoShot(0); setKendoPaused(calm); }
     if (isTrainingFilm(id)) { setFilmShot(0); setFilmReadyShot(0); setFilmPaused(calm); restoreFilmFocus.current = false; }
     intentRef.current = id; setActiveId(id); setHovered(null); setHelp(false); setProgress(0); setSparring(true);
@@ -111,6 +113,7 @@ export default function MountainApp() {
       if (event.key === 'Escape') {
         if (help) setHelp(false);
         else if (phase === 'game') closeGame();
+        else if (guideOpen) setGuideOpen(false);
         else if (kendoPreparation || filmPreparation) returnToMountain();
         else if (phase === 'details') closeChapter();
         else if (ready) returnToMountain();
@@ -118,7 +121,7 @@ export default function MountainApp() {
       if (!event.altKey && !event.ctrlKey && !event.metaKey && phase !== 'game' && /^[1-6]$/.test(event.key) && (ready || hasError)) enter(mountainArenas[Number(event.key) - 1].id);
     };
     window.addEventListener('keydown', key); return () => window.removeEventListener('keydown', key);
-  }, [ready, hasError, help, phase, kendoPreparation, filmPreparation, enter, returnToMountain, closeChapter, closeGame]);
+  }, [ready, hasError, help, phase, guideOpen, kendoPreparation, filmPreparation, enter, returnToMountain, closeChapter, closeGame]);
 
   useEffect(() => {
     const duration = kendoShots[kendoShot].duration;
@@ -143,7 +146,11 @@ export default function MountainApp() {
       document.getElementById(`${filmId}-enter`)?.focus();
       restoreFilmFocus.current = false;
     }
-  }, [filmId, filmPreparation, filmSettled]);
+    if (guideOpen && phase === 'details' && restoreFilmFocus.current) {
+      document.getElementById('chapter-guide-enter')?.focus();
+      restoreFilmFocus.current = false;
+    }
+  }, [filmId, filmPreparation, filmSettled, guideOpen, phase]);
 
   const helpRows = [
     tx('拖动：山外环看；场内小幅换角度。', 'Drag to orbit the mountain, or gently change your angle inside a clearing.'),
@@ -215,9 +222,9 @@ export default function MountainApp() {
       onShot={setKendoShot} onPause={() => setKendoPaused(v => !v)} onPlay={() => openChapter('game')} onBack={() => returnToMountain()} />}
     {filmId && filmPreparation && <TrainingPreparation arenaId={filmId} gameAvailable={Boolean(experience?.entry)} language={language} shot={filmShot}
       settled={filmSettled} paused={filmPaused} fallback={hasError} onShot={setFilmShot} onPause={() => setFilmPaused(v => !v)}
-      onPlay={() => openChapter('game')} onBack={() => returnToMountain()} />}
+      onPlay={() => guide ? setGuideOpen(true) : openChapter('game')} onBack={() => returnToMountain()} />}
     {phase === 'details' && arena && !kendoPreparation && !filmPreparation && <section className="full-story" aria-labelledby="story-title">
-      <button className="story-close" aria-label={tx('返回切磋', 'Back to the encounter')} onClick={closeChapter}>← <span>{tx('返回切磋', 'Back to the encounter')}</span></button>
+      <button className="story-close" aria-label={tx('返回场景', 'Back to the scene')} onClick={() => guide ? setGuideOpen(false) : closeChapter()}>← <span>{tx('返回场景', 'Back to the scene')}</span></button>
       <div className="story-heading"><p className="overline">0{mountainArenas.indexOf(arena) + 1} / 06 · {tx('一处空地，一段相逢', 'A CLEARING, AN ENCOUNTER')}</p><h1 id="story-title">{tx(arena.cn, arena.en)}</h1>
         <span>{tx(arena.en.toUpperCase(), arena.cn)}</span><h2>{tx(arena.line, arena.lineEn)}</h2></div>
       {guide && <div className="chapter-guide">
@@ -226,7 +233,7 @@ export default function MountainApp() {
         <div className="chapter-guide-steps">{guide.steps.map(([zh, en, body, bodyEn], i) =>
           <article key={en}><span>0{i + 1}</span><h4>{tx(zh, en)}</h4><p>{tx(body, bodyEn)}</p></article>)}</div>
         <p className="chapter-source">{tx(guide.source[0], guide.source[1])}</p>
-        {experience?.entry && <button className="chapter-enter" onClick={() => openChapter('game')}>{tx('进入体验', 'Enter experience')} ↗</button>}
+        {experience?.entry && <button id="chapter-guide-enter" className="chapter-enter" onClick={() => openChapter('game')}>{tx('进入体验', 'Enter experience')} ↗</button>}
       </div>}
       <button className="story-return" onClick={() => returnToMountain()}>{tx('返回山图', 'Back to mountain')}<span>↗</span></button>
     </section>}

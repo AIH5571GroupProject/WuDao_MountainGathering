@@ -1,4 +1,5 @@
 import { trainingFilms, type TrainingFilmId } from './trainingFilm';
+import { mountainArenas } from './model';
 
 type Props = {
   arenaId: TrainingFilmId;
@@ -17,6 +18,9 @@ type Props = {
 export function TrainingPreparation({ arenaId, gameAvailable, language, shot, settled, paused, fallback, onShot, onPause, onPlay, onBack }: Props) {
   const tx = (zh: string, en: string) => language === 'zh' ? zh : en;
   const boxing = arenaId === 'boxing';
+  const hasGuide = arenaId === 'shaolin' || arenaId === 'wingchun' || arenaId === 'taekwondo';
+  const arena = mountainArenas.find(item => item.id === arenaId)!;
+  const number = mountainArenas.indexOf(arena) + 1;
   const { shots } = trainingFilms[arenaId];
   const frame = shots[shot];
   const last = shot === shots.length - 1;
@@ -24,8 +28,8 @@ export function TrainingPreparation({ arenaId, gameAvailable, language, shot, se
   return <section className="sumo-preparation" aria-labelledby={titleId} lang={language === 'zh' ? 'zh-CN' : 'en'} data-arena={arenaId} data-shot={shot}>
     <div className="sumo-film-frame" aria-hidden="true" />
     <div className="sumo-film-title">
-      <p className="overline">{boxing ? '04 / 06 · BOXING' : '05 / 06 · SUMO'}</p>
-      <h1 id={titleId}>{boxing ? tx('拳击', 'Boxing') : tx('相扑', 'Sumo')}</h1>
+      <p className="overline">0{number} / 06 · {arena.en.toUpperCase()}</p>
+      <h1 id={titleId}>{tx(arena.cn, arena.en)}</h1>
       <button className="journey-button" type="button" onClick={onBack}><span aria-hidden="true">←</span>{tx('返回山图', 'Back to mountain')}</button>
     </div>
     <div className="sumo-film-rail">
@@ -45,8 +49,8 @@ export function TrainingPreparation({ arenaId, gameAvailable, language, shot, se
           {last ? (paused ? tx('恢复动效', 'Resume motion') : tx('暂停动效', 'Pause motion')) : (paused ? tx('继续', 'Play') : tx('暂停', 'Pause'))}
         </button>}
         {!last
-          ? <button className="journey-button sumo-film-next" type="button" onClick={() => onShot(shots.length - 1)} disabled={!settled}>{boxing ? tx('跳到蓄势', 'Skip to strength') : tx('跳到仕切', 'Skip to ready')} <span aria-hidden="true">→</span></button>
-          : <button className="journey-button journey-primary" id={`${arenaId}-enter`} type="button" onClick={onPlay} disabled={!settled}>{boxing ? tx('进入拳击', 'Enter Boxing') : tx('进入相扑', 'Play Sumo')} <span aria-hidden="true">→</span></button>}
+          ? <button className="journey-button sumo-film-next" type="button" onClick={() => onShot(shots.length - 1)} disabled={!settled}>{tx('跳到' + shots[2].title, 'Skip to ' + shots[2].en)} <span aria-hidden="true">→</span></button>
+          : <button className="journey-button journey-primary" id={`${arenaId}-enter`} type="button" onClick={onPlay} disabled={!settled}>{hasGuide ? tx('查看本章导览', 'Open chapter guide') : tx('进入' + arena.cn, 'Enter ' + arena.en)} <span aria-hidden="true">→</span></button>}
       </div>
     </div>
   </section>;

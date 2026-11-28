@@ -10,6 +10,7 @@ import { makeAtmosphere, makeClouds, makeContours, makeDepthTerrain, makeFighter
 import { ArrivalMist } from './ArrivalMist';
 import { KendoFilm } from './KendoFilm';
 import { SumoFilm } from './SumoFilm';
+import { MartialFilm } from './MartialFilm';
 import { BoxingFilm } from './BoxingFilm';
 import { isTrainingFilm, trainingFilmPose, trainingFilms } from './trainingFilm';
 import { particleTransition } from './transition';
@@ -324,7 +325,8 @@ function MountainScene(props: Props & { visual: VRef }) {
     {mountainArenas.map((arena, i) => <group key={`stage-${arena.id}`} position={[arena.x, arena.elevation + .2, arena.z]} rotation={[0, arena.angle, 0]}>
       {arena.id === 'kendo' ? <KendoFilm visual={visual} shot={props.kendoShot ?? 0} paused={calm || !!props.kendoPaused} />
         : arena.id === 'sumo' ? <SumoFilm visual={visual} calm={calm} />
-        : arena.id === 'boxing' ? <BoxingFilm visual={visual} calm={calm} /> : <>
+        : arena.id === 'boxing' ? <BoxingFilm visual={visual} calm={calm} />
+        : (arena.id === 'shaolin' || arena.id === 'wingchun' || arena.id === 'taekwondo') ? <MartialFilm id={arena.id} visual={visual} calm={calm} /> : <>
       <Field geometry={stageData.bamboo} visual={visual} quality={quality} calm={calm} layer="stage" arenaId={arena.id} />
       <Field geometry={stageData.air} visual={visual} quality={quality} calm={calm} layer="stage" arenaId={arena.id} />
       <Field geometry={stageData.clouds} visual={visual} quality={quality} calm={calm} layer="stage" arenaId={arena.id} />

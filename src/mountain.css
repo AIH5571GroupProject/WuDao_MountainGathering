@@ -298,6 +298,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset
 }
 .sumo-preparation[data-arena="boxing"] .sumo-film-title { background: var(--paper); }
 .is-boxing-film .mountain-canvas, .is-sumo-film .mountain-canvas, .is-kendo-film .mountain-canvas { filter: none; opacity: 1; }
+.is-shaolin-film .mountain-canvas, .is-wingchun-film .mountain-canvas, .is-taekwondo-film .mountain-canvas { filter: none; opacity: 1; }
 .is-boxing-film .paper-edges { background: linear-gradient(var(--paper), #e9ecdf66 22%, transparent 45% 65%, var(--paper)); }
 .kendo-frame-title { top: 182px; }
 .kendo-caption { min-height: 40px; }
