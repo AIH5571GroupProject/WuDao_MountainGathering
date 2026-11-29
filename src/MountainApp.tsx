@@ -6,6 +6,7 @@ import { dispatchAudioIntent, mountainArenas, type CameraCommand, type Phase, ty
 
 import { KendoPreparation } from './mountain/KendoPreparation';
 import { kendoShots } from './mountain/kendoShots';
+import { MountainEntrance } from './mountain/MountainEntrance';
 import { TrainingPreparation } from './mountain/TrainingPreparation';
 import { isTrainingFilm, trainingFilms } from './mountain/trainingFilm';
 import { chapterGuides } from './mountain/chapterGuides';
@@ -52,7 +53,13 @@ export default function MountainApp() {
   const filmTransition = filmId !== null && phase === 'opening';
   const filmSettled = filmReadyShot === filmShot || Boolean(error);
   const atEntrance = phase === 'welcome' || phase === 'arrival';
-  const begin = () => { if (!ready || phase !== 'welcome') return; setPhase('arrival'); setProgress(0); setCommand(v => ({ kind: 'begin', sequence: v.sequence + 1 })); };
+  const begin = () => {
+    if (phase !== 'welcome') return;
+    if (error) { setPhase('overview'); return; }
+    if (!ready) return;
+    setPhase('arrival'); setProgress(0); setCommand(v => ({ kind: 'begin', sequence: v.sequence + 1 }));
+  };
+  const switchLanguage = () => setLanguage(value => value === 'zh' ? 'en' : 'zh');
   const atStage = phase === 'arena' || phase === 'details', travelling = ['approach', 'returning', 'opening', 'closing'].includes(phase), hasError = Boolean(error);
   const onReady = useCallback(() => { setReady(true); setError(''); }, []);
   const onError = useCallback((message: string) => { setError(message); setReady(false); }, []);
@@ -170,26 +177,18 @@ export default function MountainApp() {
     </Suspense></SceneBoundary>
     <div className="paper-edges" />
     <div className="crt-glass" aria-hidden="true" />
-    {atEntrance && <section className={`mountain-welcome ${phase === 'arrival' ? 'departing' : ''}`} aria-labelledby="welcome-title" aria-hidden={phase === 'arrival'}>
-      <p className="overline">WUDAO · A JOURNEY ABOVE THE CLOUDS</p>
-      <h1 id="welcome-title">{tx('山外有山', 'Beyond the clouds')}</h1>
-      <p className="welcome-subtitle">{tx('云开处，见天地。', 'Let the clouds part. Find your own way.')}</p>
-      <span className="welcome-rule" aria-hidden="true" />
-      <p className="welcome-invitation">{tx('一座山，六场相逢。', 'One mountain. Six encounters.')}<br />{tx('循着风，去往竹影深处。', 'Follow the wind into the bamboo.')}</p>
-      <button className="mountain-enter" onClick={begin} disabled={!ready || phase !== 'welcome'}><span>{ready ? tx('拨云入山', 'Enter the mountain') : tx('山境准备中', 'Preparing the mountain')}</span><b aria-hidden="true">↗</b></button>
-      <small className="welcome-note">{tx('拖动探索 · 滚轮靠近 · 选一处空地相逢', 'Drag to explore · Scroll to approach · Discover a clearing')}</small>
-    </section>}
-    {phase === 'arrival' && <div className="arrival-caption" role="status"><span>{tx('云开，入山。', 'Through the clouds.')}</span><i><b style={{ width: `${progress * 100}%` }} /></i></div>}
-    <header className="mountain-header">
-      <button className="brand-button" onClick={() => { if (!atEntrance) returnToMountain(true); }} aria-label={tx('回到全景', 'Reset overview')}>
+    {atEntrance && <MountainEntrance language={language} sound={sound} calm={calm} ready={ready || hasError}
+      departure={phase === 'arrival' ? progress : null} onEnter={begin} onLanguage={switchLanguage} onSound={() => {}} showSound={false} />}
+    {!atEntrance && <header className="mountain-header">
+      <button className="brand-button" onClick={() => returnToMountain(true)} aria-label={tx('回到全景', 'Reset overview')}>
         <span className="seal-mark">山</span><span><strong>{tx('武道山集', 'WuDao Mountain Gathering')}</strong><small>WUDAO / MOUNTAIN GATHERING</small></span>
       </button>
       <span className="header-mantra">SIX ENCOUNTERS · ONE MOUNTAIN</span>
       <div className="header-actions">
         <span className="visit-counter" aria-label={`${tx('已寻访', 'Discovered')} ${visits.length}/6`}><i />{String(visits.length).padStart(2, '0')} / 06</span>
-        <button className="language-button" aria-label="Switch language" onClick={() => setLanguage((v) => v === 'zh' ? 'en' : 'zh')}><b className={language === 'zh' ? 'active' : ''}>中</b><em>/</em><b className={language === 'en' ? 'active' : ''}>EN</b></button>
+        <button className="language-button" aria-label="Switch language" onClick={switchLanguage}><b className={language === 'zh' ? 'active' : ''}>中</b><em>/</em><b className={language === 'en' ? 'active' : ''}>EN</b></button>
       </div>
-    </header>
+    </header>}
 
     {!atEntrance && !filmTransition && !['details', 'game'].includes(phase) && <section className={`scene-intro ${travelling ? 'travelling' : ''}`} aria-live="polite" lang={language === 'zh' ? 'zh-CN' : 'en'}>
       <p className="overline">{arena ? `0${mountainArenas.indexOf(arena) + 1} / 06 · ${arena.en.toUpperCase()}` : tx('THE MOUNTAIN / 山海总图', 'THE MOUNTAIN / MOUNTAIN ATLAS')}</p>
@@ -200,7 +199,7 @@ export default function MountainApp() {
     </section>}
 
     {!atEntrance && !ready && !hasError && <div className="scene-loading" role="status"><span className="loading-mountain">∧</span><p>{tx('山形渐显…', 'The mountain is gathering…')}</p></div>}
-    {hasError && !['details', 'game'].includes(phase) && <div className="scene-error" role="alert"><h2>{tx('三维场景暂时无法显示', 'The 3D scene is unavailable')}</h2>
+    {!atEntrance && hasError && !['details', 'game'].includes(phase) && <div className="scene-error" role="alert"><h2>{tx('三维场景暂时无法显示', 'The 3D scene is unavailable')}</h2>
       <p>{tx('场景未能加载。请重新载入页面，或双击项目中的 start-preview.cmd 启动本地预览。', 'The scene could not load. Reload the page, or start the local preview using start-preview.cmd.')}</p><pre tabIndex={0} aria-label={tx('错误详细信息', 'Error details')}>{error}</pre><button className="chapter-enter" onClick={() => window.location.reload()}>{tx('重新载入场景', 'Reload the scene')}</button></div>}
 
     {!atEntrance && !['details', 'game'].includes(phase) && <>

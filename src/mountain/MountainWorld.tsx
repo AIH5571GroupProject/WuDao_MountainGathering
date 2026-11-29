@@ -379,7 +379,7 @@ export default function MountainWorld(props: Props) {
       wheelIntent.current += -e.deltaY;
       if (wheelIntent.current > 100) { props.onEnter(hovered.current); wheelIntent.current = 0; }
     }}>
-    <Canvas frameloop={props.phase === 'game' ? 'never' : 'always'} camera={{ position: WELCOME_EYE, fov: 44, near: .1, far: 1500 }} dpr={[1, 1.5]} gl={{ antialias: true, alpha: false, powerPreference: 'high-performance' }}
+    <Canvas frameloop={props.phase === 'game' ? 'never' : props.phase === 'welcome' ? 'demand' : 'always'} camera={{ position: WELCOME_EYE, fov: 44, near: .1, far: 1500 }} dpr={[1, 1.5]} gl={{ antialias: true, alpha: false, powerPreference: 'high-performance' }}
       fallback={<span>此浏览器无法显示三维画布 / Canvas unavailable</span>} onCreated={({ gl }) => {
         gl.setClearColor('#e9ecdf');
         gl.debug.onShaderError = (webgl, program, vertex, fragment) => props.onError([
