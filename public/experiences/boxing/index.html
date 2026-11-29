@@ -28,6 +28,7 @@
         <button id="btn-jump-toggle" class="util-btn util-jump" type="button" aria-expanded="false" aria-controls="jump-menu">章节 ▾</button>
         <div id="jump-menu" class="jump-menu hidden" role="menu">
           <div class="jump-menu-title" id="jump-menu-title">章节跳转</div>
+          <button class="jump-item" type="button" role="menuitem" data-jump="intro" id="jump-opt-intro">片 · 破见序片</button>
           <button class="jump-item" type="button" role="menuitem" data-jump="prologue" id="jump-opt-prologue">序 · 起势定架</button>
           <button class="jump-item" type="button" role="menuitem" data-jump="act1" id="jump-opt-act1">壹 · 速度球拍</button>
           <button class="jump-item" type="button" role="menuitem" data-jump="r1" id="jump-opt-r1">贰 · 第一回合</button>
@@ -37,6 +38,40 @@
         </div>
       </div>
     </nav>
+
+    <!-- 60s Ink-Wash Intro Cinema Overlay (English Subtitles & Voiceover) -->
+    <section id="intro-overlay" class="intro-overlay hidden" aria-live="polite">
+      <div class="intro-top-pill">
+        <span id="intro-chapter-tag" class="intro-chapter-tag">PRELUDE · BEYOND STEREOTYPES</span>
+        <span class="intro-pill-sep" aria-hidden="true">·</span>
+        <span id="intro-scene-tag" class="intro-scene-tag">I · THE STEREOTYPE</span>
+        <span id="intro-scene-count" class="intro-scene-count">1 / 5</span>
+      </div>
+
+      <div class="intro-bottom-dock">
+        <div class="intro-caption-ribbon" id="intro-caption-ribbon">
+          <p id="intro-caption-1" class="intro-caption-line"></p>
+          <p id="intro-caption-2" class="intro-caption-line intro-caption-sub"></p>
+        </div>
+
+        <div class="intro-controls-row">
+          <div class="intro-progress-group">
+            <span id="intro-timer" class="intro-timer">00:00 / 01:00</span>
+            <div class="intro-progress-track" aria-hidden="true">
+              <div id="intro-progress-fill" class="intro-progress-fill"></div>
+              <div class="intro-pips" id="intro-pips">
+                <span class="intro-pip" data-scene="0"></span>
+                <span class="intro-pip" data-scene="1"></span>
+                <span class="intro-pip" data-scene="2"></span>
+                <span class="intro-pip" data-scene="3"></span>
+                <span class="intro-pip" data-scene="4"></span>
+              </div>
+            </div>
+          </div>
+          <button id="btn-skip-intro" class="btn-skip-intro" type="button">Skip Intro ↗</button>
+        </div>
+      </div>
+    </section>
 
     <!-- Minimal Exhibition HUD (Hidden on Prologue Placard & Epilogue) -->
     <section id="hud" class="hud hidden" aria-live="polite">
@@ -193,7 +228,7 @@
           拳风绕过山坳，在竹海里兜一圈再回来。
         </blockquote>
         <p class="placard-lead" id="prologue-lead">
-          四幕沉浸式拳击修行。先定架势，再听速度球回声拍，终与谷中拳师三回合对弈。
+          一分钟水墨序片破除偏见，随后定架势、听速度球回声拍，终与谷中拳师三回合对弈。
         </p>
 
         <div class="guide-grid">
@@ -305,6 +340,7 @@
   <script src="./i18n.js"></script>
   <script src="./bridge.js"></script>
   <script src="./audio.js"></script>
+  <script src="./intro.js"></script>
   <script src="./renderer.js"></script>
   <script src="./engine.js"></script>
 </body>

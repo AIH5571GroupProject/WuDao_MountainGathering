@@ -16,6 +16,11 @@
     this.ambientLfo = null;
     this.ambientActive = false;
 
+    // English voiceover tracks for 60s Intro Film
+    this.voiceTracks = [];
+    this.activeVoice = null;
+    this.voiceSpeaking = false;
+
     this.enabled = true;
     this.paused = false;
     this.disposed = false;
@@ -93,6 +98,13 @@
       this.masterGain.gain.cancelScheduledValues(now);
       this.masterGain.gain.setTargetAtTime(this.enabled ? 0.85 : 0.0001, now, 0.04);
     }
+    if (this.activeVoice) {
+      this.activeVoice.muted = !this.enabled;
+      this.activeVoice.volume = this.enabled ? 0.96 : 0;
+    }
+    if (!this.enabled && global.speechSynthesis) {
+      try { global.speechSynthesis.cancel(); } catch (_) {}
+    }
     if (this.enabled && this.ambientActive && !this.paused) {
       this.startAmbient();
     } else if (!this.enabled) {
@@ -107,6 +119,22 @@
 
   EchoAudioEngine.prototype.setPaused = function (paused) {
     this.paused = Boolean(paused);
+    if (this.activeVoice) {
+      try {
+        if (this.paused) {
+          this.activeVoice.pause();
+        } else if (this.voiceSpeaking && !this.activeVoice.ended) {
+          var p = this.activeVoice.play();
+          if (p && typeof p.catch === 'function') p.catch(function () {});
+        }
+      } catch (_) {}
+    }
+    if (global.speechSynthesis) {
+      try {
+        if (this.paused) global.speechSynthesis.pause();
+        else global.speechSynthesis.resume();
+      } catch (_) {}
+    }
     if (!this.ctx || this.ctx.state === 'closed') return;
     try {
       if (this.paused) {
@@ -127,7 +155,8 @@
     if (!this.ambientGain || !this.ctx || this.ctx.state === 'closed') return;
     var now = this.ctx.currentTime;
     this.ambientGain.gain.cancelScheduledValues(now);
-    this.ambientGain.gain.setTargetAtTime(mute ? 0.0001 : 0.026, now, 0.25);
+    var target = mute ? 0.0001 : (this.voiceSpeaking ? 0.014 : 0.026);
+    this.ambientGain.gain.setTargetAtTime(target, now, 0.25);
   };
 
   // Subtle bamboo-hollow mountain breeze ambient bed
@@ -570,9 +599,275 @@
     osc.stop(now + 0.3);
   };
 
+  // 13. 60s Intro Film: Scene-specific soundscape cues (0..4)
+  EchoAudioEngine.prototype.playIntroSceneCue = function (sceneIndex) {
+    if (!this._canPlay()) return;
+    var now = this.ctx.currentTime;
+
+    if (sceneIndex === 0) {
+      // Scene 0 (0-12s): Tense muffled low rumble + jagged short percussive knock
+      var rumble = this.ctx.createOscillator();
+      var rFilter = this.ctx.createBiquadFilter();
+      var rGain = this.ctx.createGain();
+      rumble.type = 'triangle';
+      rumble.frequency.setValueAtTime(74, now);
+      rumble.frequency.exponentialRampToValueAtTime(48, now + 1.15);
+      rFilter.type = 'lowpass';
+      rFilter.frequency.value = 180;
+      rGain.gain.setValueAtTime(0.001, now);
+      rGain.gain.linearRampToValueAtTime(0.24, now + 0.14);
+      rGain.gain.exponentialRampToValueAtTime(0.0008, now + 1.25);
+      rumble.connect(rFilter);
+      rFilter.connect(rGain);
+      rGain.connect(this.masterGain);
+      rumble.start(now);
+      rumble.stop(now + 1.3);
+
+      // Jagged dry woodblock knock
+      var knockSrc = this.ctx.createBufferSource();
+      knockSrc.buffer = this.noiseBuffer;
+      var kBp = this.ctx.createBiquadFilter();
+      kBp.type = 'bandpass';
+      kBp.frequency.setValueAtTime(920, now + 0.12);
+      kBp.Q.value = 3.2;
+      var kGain = this.ctx.createGain();
+      kGain.gain.setValueAtTime(0.26, now + 0.12);
+      kGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.22);
+      knockSrc.connect(kBp);
+      kBp.connect(kGain);
+      kGain.connect(this.masterGain);
+      knockSrc.start(now + 0.12);
+      knockSrc.stop(now + 0.24);
+    } else if (sceneIndex === 1) {
+      // Scene 1 (12-24s): Sweeping airy bamboo wind whoosh + single clearing jade harmonic
+      var wind = this.ctx.createBufferSource();
+      wind.buffer = this.noiseBuffer;
+      var wBp = this.ctx.createBiquadFilter();
+      wBp.type = 'bandpass';
+      wBp.frequency.setValueAtTime(260, now);
+      wBp.frequency.exponentialRampToValueAtTime(760, now + 0.55);
+      wBp.frequency.exponentialRampToValueAtTime(340, now + 1.1);
+      wBp.Q.value = 1.6;
+      var wGain = this.ctx.createGain();
+      wGain.gain.setValueAtTime(0.001, now);
+      wGain.gain.linearRampToValueAtTime(0.16, now + 0.28);
+      wGain.gain.exponentialRampToValueAtTime(0.0008, now + 1.15);
+      wind.connect(wBp);
+      wBp.connect(wGain);
+      wGain.connect(this.masterGain);
+      wind.start(now);
+      wind.stop(now + 1.18);
+
+      var jade = this.ctx.createOscillator();
+      var jGain = this.ctx.createGain();
+      jade.type = 'sine';
+      jade.frequency.setValueAtTime(587.33, now + 0.24);
+      jGain.gain.setValueAtTime(0.0008, now + 0.24);
+      jGain.gain.linearRampToValueAtTime(0.13, now + 0.34);
+      jGain.gain.exponentialRampToValueAtTime(0.0006, now + 1.65);
+      jade.connect(jGain);
+      jGain.connect(this.masterGain);
+      jGain.connect(this.echoSend);
+      jade.start(now + 0.24);
+      jade.stop(now + 1.7);
+    } else if (sceneIndex === 2) {
+      // Scene 2 (24-36s): Warm double speed-bag wood-leather beat + soft bamboo tick
+      this.playSpeedBagHit('good');
+      this.playMetronomeTick(true);
+    } else if (sceneIndex === 3) {
+      // Scene 3 (36-48s): Spacious valley chord harmonic routed through echoSend
+      var chord = [293.66, 440.0, 587.33, 659.25];
+      for (var i = 0; i < chord.length; i++) {
+        var osc = this.ctx.createOscillator();
+        var gain = this.ctx.createGain();
+        var t0 = now + i * 0.08;
+        osc.type = i === 0 ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(chord[i], t0);
+        gain.gain.setValueAtTime(0.0008, t0);
+        gain.gain.linearRampToValueAtTime(0.09 / (1 + i * 0.22), t0 + 0.28);
+        gain.gain.exponentialRampToValueAtTime(0.0006, t0 + 2.1);
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        gain.connect(this.echoSend);
+        osc.start(t0);
+        osc.stop(t0 + 2.15);
+      }
+    } else if (sceneIndex === 4) {
+      // Scene 4 (48-60s): Crisp brass boxing bell echoing across the valley
+      this.playBell(1);
+    }
+  };
+
+  // 14. Subtle woodblock stamp knock for Scene 0 bias seals
+  EchoAudioEngine.prototype.playIntroStampKnock = function () {
+    if (!this._canPlay()) return;
+    var now = this.ctx.currentTime;
+    var osc = this.ctx.createOscillator();
+    var gain = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(145, now);
+    osc.frequency.exponentialRampToValueAtTime(56, now + 0.09);
+    gain.gain.setValueAtTime(0.18, now);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.11);
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.12);
+  };
+
+  // 15. Subtle rhythmic heartbeat / speed-bag cadence pulse during Scene 2 (24-36s)
+  EchoAudioEngine.prototype.playIntroBeatPulse = function (stepIndex) {
+    if (!this._canPlay()) return;
+    var idx = stepIndex || 0;
+    var now = this.ctx.currentTime;
+    var accent = idx % 2 === 0;
+
+    // Warm soft leather rebound pulse
+    var osc = this.ctx.createOscillator();
+    var gain = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(accent ? 196 : 168, now);
+    osc.frequency.exponentialRampToValueAtTime(64, now + 0.065);
+    gain.gain.setValueAtTime(accent ? 0.18 : 0.13, now);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.08);
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    if (accent) gain.connect(this.echoSend);
+    osc.start(now);
+    osc.stop(now + 0.09);
+
+    // Subtle secondary speed-bag rebound tap
+    var tap = this.ctx.createOscillator();
+    var tGain = this.ctx.createGain();
+    var t2 = now + 0.095;
+    tap.type = 'sine';
+    tap.frequency.setValueAtTime(accent ? 540 : 440, t2);
+    tap.frequency.exponentialRampToValueAtTime(340, t2 + 0.04);
+    tGain.gain.setValueAtTime(accent ? 0.065 : 0.045, t2);
+    tGain.gain.exponentialRampToValueAtTime(0.0008, t2 + 0.055);
+    tap.connect(tGain);
+    tGain.connect(this.masterGain);
+    tap.start(t2);
+    tap.stop(t2 + 0.06);
+  };
+
+  // 16. Pre-rendered English Voiceover Playback (with Web Speech API fallback)
+  EchoAudioEngine.prototype._voiceSrcFor = function (sceneIndex) {
+    if (global.WUDAO_VOICE_DATA && global.WUDAO_VOICE_DATA[sceneIndex]) {
+      return global.WUDAO_VOICE_DATA[sceneIndex];
+    }
+    return './voice/scene' + (sceneIndex + 1) + '.m4a';
+  };
+
+  EchoAudioEngine.prototype.preloadIntroVoice = function () {
+    if (this.disposed || typeof global.Audio !== 'function') return;
+    for (var i = 0; i < 5; i++) {
+      if (!this.voiceTracks[i]) {
+        try {
+          var el = new global.Audio(this._voiceSrcFor(i));
+          el.preload = 'auto';
+          this.voiceTracks[i] = el;
+        } catch (_) {}
+      }
+    }
+  };
+
+  EchoAudioEngine.prototype._speakFallback = function (text) {
+    if (!text || !this.enabled || this.paused || this.disposed) return;
+    if (!global.speechSynthesis || typeof global.SpeechSynthesisUtterance !== 'function') return;
+    var self = this;
+    try {
+      global.speechSynthesis.cancel();
+      var u = new global.SpeechSynthesisUtterance(text);
+      u.lang = 'en-GB';
+      u.rate = 0.92;
+      u.pitch = 0.96;
+      var voices = global.speechSynthesis.getVoices ? global.speechSynthesis.getVoices() : [];
+      for (var i = 0; i < voices.length; i++) {
+        if (/Daniel|Samantha|Google UK English Male|en[-_]GB/i.test(voices[i].name + ' ' + voices[i].lang)) {
+          u.voice = voices[i];
+          break;
+        }
+      }
+      u.onend = function () {
+        self.voiceSpeaking = false;
+        if (self.enabled && self.ambientActive) self._pauseAmbientGain(false);
+      };
+      this.voiceSpeaking = true;
+      if (this.ambientActive) this._pauseAmbientGain(false);
+      global.speechSynthesis.speak(u);
+    } catch (_) {}
+  };
+
+  EchoAudioEngine.prototype.playIntroVoice = function (sceneIndex, fallbackText) {
+    if (this.disposed || this.paused) return;
+    this.stopIntroVoice();
+    if (!this.enabled) return;
+
+    var self = this;
+    if (typeof global.Audio === 'function') {
+      try {
+        var el = this.voiceTracks[sceneIndex];
+        if (!el) {
+          el = new global.Audio(this._voiceSrcFor(sceneIndex));
+          this.voiceTracks[sceneIndex] = el;
+        }
+        el.currentTime = 0;
+        el.muted = !this.enabled;
+        el.volume = this.enabled ? 0.96 : 0;
+        el.onended = function () {
+          if (self.activeVoice === el) {
+            self.voiceSpeaking = false;
+            if (self.enabled && self.ambientActive) self._pauseAmbientGain(false);
+          }
+        };
+        el.onerror = function () {
+          if (self.activeVoice === el) {
+            self.activeVoice = null;
+            self._speakFallback(fallbackText);
+          }
+        };
+        this.activeVoice = el;
+        this.voiceSpeaking = true;
+        if (this.ambientActive) this._pauseAmbientGain(false);
+        var playPromise = el.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch(function () {
+            if (self.activeVoice === el && !self.disposed && !self.paused && self.enabled) {
+              self.activeVoice = null;
+              self._speakFallback(fallbackText);
+            }
+          });
+        }
+        return;
+      } catch (_) {}
+    }
+
+    this._speakFallback(fallbackText);
+  };
+
+  EchoAudioEngine.prototype.stopIntroVoice = function () {
+    this.voiceSpeaking = false;
+    if (this.activeVoice) {
+      try {
+        this.activeVoice.pause();
+        this.activeVoice.currentTime = 0;
+      } catch (_) {}
+      this.activeVoice = null;
+    }
+    if (global.speechSynthesis) {
+      try { global.speechSynthesis.cancel(); } catch (_) {}
+    }
+    if (this.enabled && this.ambientActive) {
+      this._pauseAmbientGain(false);
+    }
+  };
+
   EchoAudioEngine.prototype.dispose = function () {
     if (this.disposed) return;
     this.disposed = true;
+    this.stopIntroVoice();
+    this.voiceTracks = [];
     this.stopAmbient();
     if (this.ctx) {
       try {
