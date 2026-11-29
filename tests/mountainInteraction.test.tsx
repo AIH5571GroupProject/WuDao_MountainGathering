@@ -7,6 +7,7 @@ import type MountainWorld from '../src/mountain/MountainWorld';
 import { mountainArenas } from '../src/mountain/model';
 
 const renderer = vi.hoisted(() => ({ props: null as ComponentProps<typeof MountainWorld> | null }));
+vi.mock('../src/mountain/EntranceParticles', () => ({ default: () => null }));
 vi.mock('../src/mountain/MountainWorld', () => ({ default: (props: ComponentProps<typeof MountainWorld>) => {
   renderer.props = props;
   return <div data-testid="world" />;
@@ -14,11 +15,18 @@ vi.mock('../src/mountain/MountainWorld', () => ({ default: (props: ComponentProp
 beforeEach(() => { localStorage.clear(); Object.defineProperty(window, 'matchMedia', { configurable: true, value: () => ({ matches: false }) }); renderer.props = null; });
 const originalEntries = Object.values(arenaExperiences).map(definition => definition.entry);
 afterEach(() => { Object.values(arenaExperiences).forEach((definition, i) => { definition.entry = originalEntries[i]; }); cleanup(); vi.restoreAllMocks(); });
+function scrollEntrance(progress: number) {
+  const entrance = screen.getByRole('region', { name: '武道山集入口' });
+  Object.defineProperties(entrance, { clientHeight: { value: 900, configurable: true }, scrollHeight: { value: 2700, configurable: true } });
+  entrance.scrollTop = 1800 * progress;
+  fireEvent.scroll(entrance);
+}
 async function open() {
   const result = render(<App />);
   await waitFor(() => expect(screen.getByTestId('world')).toBeTruthy());
   act(() => renderer.props!.onReady());
-  fireEvent.click(screen.getByRole('button', { name: '拨云入山' }));
+  scrollEntrance(1);
+  fireEvent.click(await screen.findByRole('button', { name: '撥雲入山' }));
   act(() => renderer.props!.onOverview());
   return result;
 }
@@ -34,7 +42,14 @@ describe('mountain journey UI (renderer boundary mocked)', () => {
     fireEvent.keyDown(window, { key: '6' });
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(renderer.props!.command.sequence).toBe(0);
-    fireEvent.click(screen.getByRole('button', { name: '拨云入山' }));
+    expect(screen.getByRole('heading', { name: '山外有山' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: '撥雲入山' })).toBeNull();
+    scrollEntrance(.5);
+    expect(await screen.findByRole('heading', { name: '循著風，去往竹影深處。' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: '撥雲入山' })).toBeNull();
+    scrollEntrance(1);
+    expect(await screen.findByRole('heading', { name: '雲開處，見天地。' })).toBeTruthy();
+    fireEvent.click(await screen.findByRole('button', { name: '撥雲入山' }));
     expect(renderer.props!.command.kind).toBe('begin');
     expect(container.querySelector('main')?.getAttribute('data-phase')).toBe('arrival');
     expect(screen.queryByRole('navigation')).toBeNull();
