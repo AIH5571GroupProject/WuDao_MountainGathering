@@ -22,18 +22,18 @@ export function WingbronePortal({ language, onClose }: { language: 'zh' | 'en'; 
     window.addEventListener('message', message);
     return () => { window.clearTimeout(timer); window.removeEventListener('message', message); };
   }, [attempt, url]);
-  return <section className="game-portal" role="dialog" aria-modal="true" aria-label={tx('剑道 · 御风', 'Kendo · Windborne')}>
+  return <section className="game-portal" role="dialog" aria-modal="true" aria-label={tx('劍道 · 御風', 'Kendo · Windborne')}>
     <div className="game-toolbar">
-      <button ref={close} onClick={onClose}>← {tx('退出御风 · 返回剑道', 'Leave Windborne · Back to Kendo')}</button>
-      <span>{tx('剑道 / 御风台', 'KENDO / WINDBORNE')} <i>WINGBRONE</i></span>
-      <a href={url} target="_blank" rel="noopener noreferrer">{tx('独立窗口', 'Open separately')} ↗</a>
+      <button className="editorial-hairline-btn" ref={close} onClick={onClose}>← {tx('退出御風 · 返回劍道', 'Leave Windborne · Back to Kendo')}</button>
+      <span>{tx('劍道 / 御風台', 'KENDO / WINDBORNE')} <i>WINGBRONE</i></span>
+      <a className="editorial-hairline-link" href={url} target="_blank" rel="noopener noreferrer">{tx('獨立視窗', 'Open separately')} ↗</a>
     </div>
-    <iframe key={attempt} ref={frame} src={url} title="WingBrone · 御风" allow="camera; fullscreen" referrerPolicy="strict-origin-when-cross-origin"
+    <iframe key={attempt} ref={frame} src={url} title="WingBrone · 御風" allow="camera; fullscreen" referrerPolicy="strict-origin-when-cross-origin"
       onError={() => setStatus('slow')} onLoad={() => { if (location.protocol === 'file:') setStatus('ready'); }} />
     {status !== 'ready' && <div className="game-loading" role="status">
-      <p>{status === 'loading' ? tx('竹影正在聚拢，御风即将开启…', 'The grove is gathering. Windborne is loading…') : tx('游戏仍未就绪，可重试或在独立窗口打开。', 'The game is not ready yet. Retry or open it separately.')}</p>
-      {status === 'slow' && <button onClick={() => setAttempt(a => a + 1)}>{tx('重新载入', 'Try again')}</button>}
+      <p>{status === 'loading' ? tx('竹影正在聚攏，御風即將開啟…', 'The grove is gathering. Windborne is loading…') : tx('體驗仍未就緒，可重試或在獨立視窗打開。', 'The game is not ready yet. Retry or open it separately.')}</p>
+      {status === 'slow' && <button className="editorial-hairline-btn" onClick={() => setAttempt(a => a + 1)}>{tx('重新載入', 'Try again')}</button>}
     </div>}
-    <div className="game-footnote">{tx('游戏内 Esc 暂停 · 左上角退出并返回 · 离开时关闭游戏和摄像头', 'Esc pauses the game · Use the top-left button to return · Leaving closes the game and camera')}</div>
+    <div className="game-footnote">{tx('體驗內 Esc 暫停 · 左上角退出並返回 · 離開時關閉互動與鏡頭', 'Esc pauses the game · Use the top-left button to return · Leaving closes the game and camera')}</div>
   </section>;
 }

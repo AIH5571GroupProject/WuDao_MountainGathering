@@ -85,7 +85,7 @@ export function filmMaterial({ opacity, clarity, spread, radius, pixelDensity = 
       uDpr: { value: 1 }, uScatter: { value: 0 }, uVisibility: { value: 0 }, uTime: { value: 0 },
       uOpacity: { value: soft ? opacity * .45 : opacity * 1.18 }, uClarity: { value: clarity }, uSpread: { value: spread },
       uDrift: { value: drift }, uSoft: { value: Number(soft) }, uPixelFloor: { value: pixelFloor },
-      uRadiusScale: { value: radius }, uPixelDensity: { value: pixelDensity }, uMist: { value: new Color('#d7ddca') },
+      uRadiusScale: { value: radius }, uPixelDensity: { value: pixelDensity }, uMist: { value: new Color('#f2f0e4') },
     },
   });
 }

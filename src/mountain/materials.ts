@@ -33,6 +33,7 @@ uniform vec3 uFocus;
 uniform vec3 uRipple;
 uniform float uRippleAge;
 uniform float uHover;
+uniform float uEdgeFade;
 varying vec3 vColor;
 varying float vDistance;
 varying float vAlpha;
@@ -55,14 +56,32 @@ void main() {
   float wave = exp(-pow(rippleDistance - uRippleAge * 5., 2.) * .65) * exp(-uRippleAge * 1.25);
   world.y += wave * .22 * step(0., uRippleAge) * uMotion;
   vec4 mv = viewMatrix * vec4(world, 1.);
-  gl_Position = disperseToEdges(projectionMatrix * mv, aSeed, uScatter);
-  float limit = aKind > 2.5 ? 64. : (aKind > 1.5 ? 22. : 18.);
+  if (mv.z > -.6) {
+    gl_Position = vec4(2., 2., 2., 1.);
+    gl_PointSize = 0.;
+    vAlpha = 0.;
+    return;
+  }
+  vec4 clip = disperseToEdges(projectionMatrix * mv, aSeed, uScatter);
+  vec2 ndc = clip.xy / max(abs(clip.w), .001);
+  float base = aKind > 2.5 ? .085 : (aKind > .5 && aKind < 1.5 ? .32 : .84);
+  // Seamless 4-sided viewport mist feathering + radial horizon fade + GPU vertex culling
+  float edgeX = 1. - smoothstep(.62, 1.02, abs(ndc.x));
+  float edgeY = 1. - smoothstep(.58, 1.00, abs(ndc.y));
+  float worldHorizon = 1. - smoothstep(230., 510., length(world.xz));
+  float perimeterFade = mix(1., edgeX * edgeY * worldHorizon, uEdgeFade);
+  vAlpha = base * uVisibility * (1. - uPage * .18) * perimeterFade;
+  if (vAlpha < .014 || abs(ndc.x) > 1.12 || abs(ndc.y) > 1.12) {
+    gl_Position = vec4(2., 2., 2., 1.);
+    gl_PointSize = 0.;
+    return;
+  }
+  gl_Position = clip;
+  float limit = aKind > 2.5 ? 34. : (aKind > 1.5 ? 18. : 14.);
   gl_PointSize = clamp(aSize * uScale * (185. / max(-mv.z, 1.)), 2.0, limit) * uDpr;
   float focus = 1. - smoothstep(2., 8., distance(world, uFocus));
-  vColor = mix(color, vec3(.25, .34, .22), focus * uHover * .35);
+  vColor = mix(color, vec3(.761, .239, .165), focus * uHover * .42);
   vDistance = length(mv.xyz);
-  float base = aKind > 2.5 ? .09 : (aKind > .5 && aKind < 1.5 ? .36 : .82);
-  vAlpha = base * uVisibility * (1. - uPage * .18);
 }`;
 const fragment = /* glsl */ `
 uniform vec3 uPaper;
@@ -74,27 +93,29 @@ void main() {
   vec2 uv = gl_PointCoord - .5;
   float r = dot(uv, uv);
   if (r > .25) discard;
-  // A readable colour core and a wide, soft Gaussian skirt; no neon bloom on paper.
-  float radius = sqrt(r) * 2.;
-  float core = 1. - smoothstep(.12, .79, radius);
-  float halo = exp(-r * 16.) * (1. - smoothstep(.7, 1., radius));
-  float alpha = (core * .66 + halo * .34) * vAlpha;
+  // Fast polynomial Gaussian-like falloff (avoids per-fragment sqrt + exp for high fill-rate)
+  float r2 = r * 4.;
+  float core = 1. - smoothstep(.03, .64, r2);
+  float skirt = 1. - r2;
+  float alpha = (core * .68 + skirt * skirt * .32) * vAlpha;
   float light = clamp(.5 - uv.x * .7 + uv.y * .5, 0., 1.);
   vec3 petal = mix(vColor * .89, mix(vColor, uPaper, .27), light);
   petal = mix(petal, uPaper, core * .10);
-  float fog = 1. - exp(-pow(vDistance * uFog, 2.));
-  gl_FragColor = vec4(mix(petal, uPaper, min(.92, fog)), alpha);
+  float d = vDistance * uFog;
+  float fog = min(.92, d * d / (1. + d * d));
+  gl_FragColor = vec4(mix(petal, uPaper, fog), alpha);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
 
-export function createFieldMaterial(fog = .0045) {
+export function createFieldMaterial(fog = .0045, edgeFade = 1) {
   return new THREE.ShaderMaterial({ vertexShader: fieldVertex, fragmentShader: fragment, vertexColors: true,
     transparent: true, depthWrite: false, uniforms: {
       uScale: { value: 2.8 }, uScatter: { value: 0 }, uPage: { value: 0 }, uTime: { value: 0 }, uDpr: { value: 1 }, uVisibility: { value: 1 }, uAssembly: { value: 1 }, uMotion: { value: 1 },
       uPointer: { value: new THREE.Vector3(1e5, 1e5, 1e5) }, uFocus: { value: new THREE.Vector3(1e5, 1e5, 1e5) },
       uRipple: { value: new THREE.Vector3() }, uRippleAge: { value: 100 }, uHover: { value: 0 },
-      uPaper: { value: new THREE.Color('#e9ecdf') }, uFog: { value: fog },
+      uEdgeFade: { value: edgeFade },
+      uPaper: { value: new THREE.Color('#fdfcf5') }, uFog: { value: fog },
     } });
 }
 
@@ -153,5 +174,5 @@ void main() {
 export function createActorMaterial() {
   return new THREE.ShaderMaterial({ vertexShader: actorVertex, fragmentShader: fragment, vertexColors: true, transparent: true,
     depthWrite: false, uniforms: { uScatter: { value: 0 }, uPage: { value: 0 }, uTime: { value: 0 }, uDpr: { value: 1 }, uVisibility: { value: 0 }, uAssembly: { value: 0 },
-      uStyle: { value: 0 }, uPaper: { value: new THREE.Color('#e9ecdf') }, uFog: { value: .016 } } });
+      uStyle: { value: 0 }, uPaper: { value: new THREE.Color('#fdfcf5') }, uFog: { value: .016 } } });
 }

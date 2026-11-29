@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import type { MountainArenaId as ArenaId } from './model';
 import { approachPath, canReturnByZoom, mountainArenas, OVERVIEW_EYE, OVERVIEW_TARGET, WELCOME_EYE, WELCOME_TARGET, qualityFraction, safeCameraPoint, smoothstep, stagePose,
   type CameraCommand, type MountainArena, type Phase, type Quality, type Vec3 } from './model';
-import { makeAtmosphere, makeClouds, makeContours, makeDepthTerrain, makeFighters, makeMountainField, makeSurroundingMountains, makeStageBamboo, makeTrail } from './geometry';
+import { makeAtmosphere, makeClouds, makeContours, makeDepthTerrain, makeMountainField, makeSurroundingMountains, makeTrail } from './geometry';
 import { ArrivalMist } from './ArrivalMist';
 import { KendoFilm } from './KendoFilm';
 import { SumoFilm } from './SumoFilm';
@@ -15,9 +15,11 @@ import { BoxingFilm } from './BoxingFilm';
 import { isTrainingFilm, trainingFilmPose, trainingFilms } from './trainingFilm';
 import {isDirectedFilm,isRitualShot,directorLens,parallaxEye,PARALLAX_DAMPING} from './cinemaRig';
 import { particleTransition } from './transition';
-import { createActorMaterial, createFieldMaterial } from './materials';
+import { createFieldMaterial } from './materials';
 
-type Props = { command: CameraCommand; phase: Phase; arena: MountainArena | null; language: 'zh' | 'en'; quality: Quality; calm: boolean; sparring: boolean; kendoShot?: number; kendoPaused?: boolean;
+const WORLD_UP = new THREE.Vector3(0, 1, 0);
+
+type Props = { command: CameraCommand; phase: Phase; arena: MountainArena | null; language: 'zh' | 'en'; quality: Quality; calm: boolean; sparring: boolean; suspended?: boolean; kendoShot?: number; kendoPaused?: boolean;
   filmShot: number; filmPaused: boolean; onFilmShotReady: (shot: number) => void; onFilmShotEnd: (shot: number) => void;
   onEnter: (id: ArenaId) => void; onHover: (id: ArenaId | null) => void; onArrive: (id: ArenaId) => void; onOverview: () => void;
   onProgress: (value: number) => void; onPullBack: () => void; onChapter: () => void; onEncounter: () => void; onReady: () => void; onError: (message: string) => void; onToggleSparring: () => void };
@@ -50,7 +52,7 @@ function CameraJourney({ command, phase, arena, visual, controls, calm, filmShot
     returnIssued.current = false;
     if (command.kind === 'begin') {
       animation.current = { start: performance.now() / 1000, duration: calmRef.current ? .9 : 6.2,
-        curve: new THREE.CatmullRomCurve3([currentEye, new THREE.Vector3(115, 110, 166), new THREE.Vector3(90, 85, 127), new THREE.Vector3(...OVERVIEW_EYE)]),
+        curve: new THREE.CatmullRomCurve3([currentEye, new THREE.Vector3(26, 92, 198), new THREE.Vector3(14, 68, 158), new THREE.Vector3(...OVERVIEW_EYE)]),
         targetFrom: currentTarget, targetTo: new THREE.Vector3(...OVERVIEW_TARGET), kind: 'begin', pageFrom: 0 };
     } else if (command.kind === 'chapter' || command.kind === 'encounter') {
       animation.current = { start: performance.now() / 1000, duration: calmRef.current ? .35 : 2.6,
@@ -96,6 +98,7 @@ function CameraJourney({ command, phase, arena, visual, controls, calm, filmShot
         camera.fov = isTrainingFilm(stage) ? trainingFilms[stage].lens(filmFrame, aspect) : stageFov;
         if (offset) camera.setViewOffset(size.width, size.height, 0, Math.round(size.height * offset), size.width, size.height);
         else camera.clearViewOffset();
+        camera.updateProjectionMatrix();
       }
     }
     // Each command records a fresh monotonic start, including after the game releases the GPU.
@@ -213,7 +216,7 @@ function CameraJourney({ command, phase, arena, visual, controls, calm, filmShot
 
 function Field({ geometry, visual, layer = 'world', quality, calm, arenaId }: { geometry: THREE.BufferGeometry; visual: VRef; layer?: 'world' | 'stage'; quality: Quality; calm: boolean; arenaId?: ArenaId }) {
   const ref = useRef<THREE.Points>(null);
-  const material = useMemo(() => createFieldMaterial(layer === 'world' ? .0018 : .009), [layer]);
+  const material = useMemo(() => createFieldMaterial(layer === 'world' ? .0024 : .009, layer === 'world' ? 1 : 0), [layer]);
   const opacity = useRef(layer === 'world' ? 1 : 0);
   const { gl } = useThree();
   useEffect(() => () => material.dispose(), [material]);
@@ -225,11 +228,15 @@ function Field({ geometry, visual, layer = 'world', quality, calm, arenaId }: { 
     u.uTime.value = calm ? 0 : v.time; u.uDpr.value = gl.getPixelRatio(); u.uVisibility.value = opacity.current * v.visibility;
     u.uAssembly.value = layer === 'world' ? 1 - v.stage * .8 : .15 + v.stage * .85;
     u.uScatter.value = calm ? 0 : v.scatter; u.uPage.value = layer === 'stage' ? v.page : 0;
-    u.uScale.value = layer === 'world' ? 4.0 : 2.4;
+    u.uScale.value = layer === 'world' ? 4.35 : 2.4;
     u.uMotion.value = calm ? 0 : 1;
     u.uPointer.value.copy(v.pointer); u.uRipple.value.copy(v.ripple); u.uRippleAge.value = v.time - v.rippleAt;
-    const a = mountainArenas.find((item) => item.id === v.hovered);
-    u.uFocus.value.set(a?.x ?? 1e5, a?.elevation ?? 1e5, a?.z ?? 1e5); u.uHover.value = a ? 1 : 0;
+    if (v.hovered) {
+      const a = mountainArenas.find((item) => item.id === v.hovered);
+      u.uFocus.value.set(a?.x ?? 1e5, a?.elevation ?? 1e5, a?.z ?? 1e5); u.uHover.value = a ? 1 : 0;
+    } else if (u.uHover.value !== 0) {
+      u.uFocus.value.set(1e5, 1e5, 1e5); u.uHover.value = 0;
+    }
     if (ref.current) ref.current.visible = opacity.current > .003;
   });
   // All fields share the current density setting, including the repeated stage backdrop.
@@ -237,60 +244,58 @@ function Field({ geometry, visual, layer = 'world', quality, calm, arenaId }: { 
   return <points ref={ref} geometry={geometry} material={material} frustumCulled={false} renderOrder={2} />;
 }
 
-function Actors({ geometry, visual, arena, index }: { geometry: THREE.BufferGeometry; visual: VRef; arena: MountainArena; index: number }) {
-  const ref = useRef<THREE.Points>(null), opacity = useRef(0);
-  const material = useMemo(createActorMaterial, []);
-  const { gl } = useThree();
-  useEffect(() => () => material.dispose(), [material]);
-  useFrame(() => {
-    const v = visual.current, target = v.activeStage === arena.id ? smoothstep(.2, 1, v.stage) : 0;
-    opacity.current = target;
-    material.uniforms.uVisibility.value = opacity.current * v.visibility;
-    material.uniforms.uAssembly.value = .15 + opacity.current * .85;
-    material.uniforms.uScatter.value = v.scatter; material.uniforms.uPage.value = v.page;
-    material.uniforms.uTime.value = v.fightTime; material.uniforms.uDpr.value = gl.getPixelRatio(); material.uniforms.uStyle.value = index;
-    if (ref.current) ref.current.visible = opacity.current > .003;
-  });
-  return <points ref={ref} geometry={geometry} material={material} renderOrder={3} />;
-}
-
 function Hotspot({ arena, index, visual, language, phase, onEnter, onHover }: { arena: MountainArena; index: number; visual: VRef; language: 'zh' | 'en'; phase: Phase; onEnter: Props['onEnter']; onHover: Props['onHover'] }) {
   const ring = useRef<THREE.Mesh>(null), floor = useRef<THREE.Mesh>(null), label = useRef<HTMLDivElement>(null);
+  const lastAlpha = useRef(-1), lastInteractive = useRef(false);
   useFrame(() => {
     const v = visual.current, hovered = v.hovered === arena.id;
+    const baseVis = (1 - v.stage) * (1 - v.scatter) * v.visibility * smoothstep(.82, 1, v.arrival);
     if (ring.current) {
-      ring.current.scale.setScalar(hovered ? 1 + Math.sin(v.time * 2) * .035 : 1);
-      (ring.current.material as THREE.MeshBasicMaterial).opacity = (hovered ? .9 : .42) * (1 - v.stage) * (1 - v.scatter) * v.visibility * smoothstep(.82, 1, v.arrival);
+      ring.current.visible = baseVis > .005;
+      if (ring.current.visible) {
+        ring.current.scale.setScalar(hovered ? 1 + Math.sin(v.time * 2) * .035 : 1);
+        (ring.current.material as THREE.MeshBasicMaterial).opacity = (hovered ? .85 : .28) * baseVis;
+      }
     }
-    if (floor.current) (floor.current.material as THREE.MeshBasicMaterial).opacity = .55 * (1 - v.stage) * (1 - v.scatter) * v.visibility * smoothstep(.82, 1, v.arrival);
+    if (floor.current) {
+      floor.current.visible = baseVis > .005;
+      if (floor.current.visible) (floor.current.material as THREE.MeshBasicMaterial).opacity = .22 * baseVis;
+    }
     if (label.current) {
       const alpha = (1 - smoothstep(.05, .48, v.stage)) * (1 - v.scatter) * v.visibility * smoothstep(.82, 1, v.arrival);
-      label.current.style.opacity = String(alpha);
-      label.current.style.pointerEvents = phase === 'overview' && alpha > .8 ? 'auto' : 'none';
-      label.current.style.visibility = alpha < .01 ? 'hidden' : 'visible';
+      const interactive = phase === 'overview' && alpha > .8;
+      if (Math.abs(alpha - lastAlpha.current) > .005) {
+        lastAlpha.current = alpha;
+        label.current.style.opacity = alpha.toFixed(3);
+        label.current.style.visibility = alpha < .01 ? 'hidden' : 'visible';
+      }
+      if (interactive !== lastInteractive.current) {
+        lastInteractive.current = interactive;
+        label.current.style.pointerEvents = interactive ? 'auto' : 'none';
+      }
     }
   });
   const enter = (event: ThreeEvent<MouseEvent>) => { if (event.delta > 5 || phase !== 'overview') return; event.stopPropagation(); onEnter(arena.id); };
   return <group position={[arena.x, arena.elevation + .13, arena.z]}>
     <mesh ref={floor} rotation={[-Math.PI / 2, 0, 0]} onClick={enter} onPointerOver={(e) => { if (phase !== 'overview') return; e.stopPropagation(); onHover(arena.id); }} onPointerOut={() => onHover(null)}>
-      <circleGeometry args={[4.5, 64]} /><meshBasicMaterial color="#e5e7d4" transparent opacity={.55} depthWrite={false} side={THREE.DoubleSide} />
+      <circleGeometry args={[4.5, 48]} /><meshBasicMaterial color="#fdfcf5" transparent opacity={.22} depthWrite={false} side={THREE.DoubleSide} />
     </mesh>
     <mesh ref={ring} rotation={[-Math.PI / 2, 0, 0]} position={[0, .06, 0]}>
-      <ringGeometry args={[4.18, 4.25, 80]} /><meshBasicMaterial color="#78856b" transparent opacity={.5} depthWrite={false} side={THREE.DoubleSide} />
+      <ringGeometry args={[4.15, 4.28, 60]} /><meshBasicMaterial color={visual.current.hovered === arena.id ? '#c23d2a' : '#737a6e'} transparent opacity={.28} depthWrite={false} side={THREE.DoubleSide} />
     </mesh>
-    <Html center position={[0, 4.2, 0]} zIndexRange={[5, 1]}>
+    <Html center position={[0, 4.4, 0]} zIndexRange={[14, 11]}>
       <div ref={label} className={`mountain-marker ${visual.current.hovered === arena.id ? 'hovered' : ''}`}>
         <button aria-label={language === 'zh' ? arena.cn : arena.en} onPointerEnter={() => onHover(arena.id)} onPointerLeave={() => onHover(null)}
           disabled={phase !== 'overview'} onClick={(e) => { e.stopPropagation(); onEnter(arena.id); }}>
-          <small>0{index + 1}</small><span>{language === 'zh' ? arena.cn : arena.en}<em>{language === 'zh' ? arena.place : arena.placeEn}</em></span><b>↗</b>
-        </button><i />
+          <small>0{index + 1}</small><span>{language === 'zh' ? arena.cn : arena.en}<em>· {language === 'zh' ? arena.place : arena.placeEn}</em></span>
+        </button><i /><b aria-hidden="true" />
       </div>
     </Html>
   </group>;
 }
 
-const mountainPaper = new THREE.Color('#e9ecdf');
-const boxingBackdrop = new THREE.Color('#e9ecdf');
+const mountainPaper = new THREE.Color('#fdfcf5');
+const boxingBackdrop = new THREE.Color('#fdfcf5');
 
 function MountainScene(props: Props & { visual: VRef }) {
   const { visual, quality, calm, phase } = props;
@@ -299,11 +304,10 @@ function MountainScene(props: Props & { visual: VRef }) {
   const mountain = useMemo(makeMountainField, []), depth = useMemo(makeDepthTerrain, []), contours = useMemo(makeContours, []), route = useMemo(makeTrail, []);
   const trailObject = useMemo(() => new THREE.Line(route, new THREE.LineBasicMaterial({ color: '#8a9373', transparent: true, opacity: .3, depthWrite: false })), [route]);
   const air = useMemo(() => makeAtmosphere(), []), clouds = useMemo(() => makeClouds(), []);
-  const stageData = useMemo(() => ({ bamboo: makeStageBamboo(), air: makeAtmosphere(true), clouds: makeClouds(true) }), []);
-  const actors = useMemo(makeFighters, []);
   const boxingShade = useRef(0);
+  const lastRayPtr = useRef({ x: 99, y: 99 });
   const ray = useMemo(() => new THREE.Raycaster(), []), plane = useMemo(() => new THREE.Plane(), []), hit = useMemo(() => new THREE.Vector3(), []);
-  useEffect(() => () => { [surroundings, mountain, depth, contours, route, air, clouds, actors, ...Object.values(stageData)].forEach((g) => g.dispose()); }, [surroundings, mountain, depth, contours, route, air, clouds, actors, stageData]);
+  useEffect(() => () => { [surroundings, mountain, depth, contours, route, air, clouds].forEach((g) => g.dispose()); }, [surroundings, mountain, depth, contours, route, air, clouds]);
   useEffect(() => () => trailObject.material.dispose(), [trailObject]);
   useFrame((state, delta) => {
     const v = visual.current;
@@ -313,10 +317,14 @@ function MountainScene(props: Props & { visual: VRef }) {
     v.time += Math.min(delta, .05);
     if (props.sparring && !calm) v.fightTime += Math.min(delta, .05);
     const arena = mountainArenas.find((a) => a.id === v.activeStage);
-    if (v.pointerInside) {
-      plane.set(new THREE.Vector3(0, 1, 0), -(arena ? arena.elevation + 1.1 : 22));
-      ray.setFromCamera(state.pointer, state.camera);
-      if (ray.ray.intersectPlane(plane, hit)) v.pointer.copy(hit); else v.pointer.setScalar(1e5);
+    if (v.pointerInside && !v.stage) {
+      if (Math.abs(state.pointer.x - lastRayPtr.current.x) + Math.abs(state.pointer.y - lastRayPtr.current.y) > .001) {
+        lastRayPtr.current.x = state.pointer.x;
+        lastRayPtr.current.y = state.pointer.y;
+        plane.set(WORLD_UP, -(arena ? arena.elevation + 1.1 : 22));
+        ray.setFromCamera(state.pointer, state.camera);
+        if (ray.ray.intersectPlane(plane, hit)) v.pointer.copy(hit); else v.pointer.setScalar(1e5);
+      }
     } else v.pointer.setScalar(1e5);
     if (depthMesh.current) {
       const m = depthMesh.current.material as THREE.MeshLambertMaterial;
@@ -325,40 +333,29 @@ function MountainScene(props: Props & { visual: VRef }) {
     if (contour.current) (contour.current.material as THREE.LineBasicMaterial).opacity = .14 * (1 - v.stage) * (1 - v.scatter) * v.visibility;
     if (trail.current) (trail.current.material as THREE.LineBasicMaterial).opacity = .2 * (1 - v.stage) * (1 - v.scatter) * v.visibility;
   }, -1);
+  // Lazy-mount ONLY the active arena's 3D film (eliminates 5 idle film scenes & ~80% startup GPU memory!)
+  const activeArena = props.arena;
   return <>
-    <color attach="background" args={['#e9ecdf']} />
-    <ambientLight intensity={1.6} color="#f0f0df" /><directionalLight position={[-30, 80, 40]} intensity={1.3} color="#fff9df" />
+    <color attach="background" args={['#fdfcf5']} />
+    <ambientLight intensity={1.6} color="#fdfcf5" /><directionalLight position={[-30, 80, 40]} intensity={1.25} color="#fffcf0" />
     <CameraJourney {...props} controls={controls} />
     <mesh ref={depthMesh} geometry={depth} renderOrder={0} onClick={(e) => { if (e.delta < 5) { visual.current.ripple.copy(e.point); visual.current.rippleAt = visual.current.time; } }}>
-      <meshLambertMaterial color="#c5ceb7" transparent opacity={.17} depthWrite side={THREE.DoubleSide} />
+      <meshLambertMaterial color="#e8ece0" transparent opacity={.11} depthWrite side={THREE.DoubleSide} />
     </mesh>
     <ArrivalMist visual={visual} calm={calm} />
     <Field geometry={surroundings} visual={visual} quality={quality} calm={calm} />
     <Field geometry={mountain} visual={visual} quality={quality} calm={calm} />
     <Field geometry={air} visual={visual} quality={quality} calm={calm} />
     <Field geometry={clouds} visual={visual} quality={quality} calm={calm} />
-    <lineSegments ref={contour} geometry={contours} renderOrder={1}><lineBasicMaterial color="#62745b" transparent opacity={.23} depthWrite={false} /></lineSegments>
+    <lineSegments ref={contour} geometry={contours} renderOrder={1}><lineBasicMaterial color="#6e7c6a" transparent opacity={.16} depthWrite={false} /></lineSegments>
     <primitive ref={trail} object={trailObject} />
     {mountainArenas.map((arena, index) => <Hotspot key={arena.id} arena={arena} index={index} visual={visual} language={props.language} phase={phase} onEnter={props.onEnter} onHover={props.onHover} />)}
-    {mountainArenas.map((arena, i) => <group key={`stage-${arena.id}`} position={[arena.x, arena.elevation + .2, arena.z]} rotation={[0, arena.angle, 0]}>
-      {arena.id === 'kendo' ? <KendoFilm visual={visual} shot={props.kendoShot ?? 0} paused={calm || !!props.kendoPaused} />
-        : arena.id === 'sumo' ? <SumoFilm visual={visual} calm={calm} />
-        : arena.id === 'boxing' ? <BoxingFilm visual={visual} calm={calm} />
-        : (arena.id === 'shaolin' || arena.id === 'wingchun' || arena.id === 'taekwondo') ? <MartialFilm id={arena.id} visual={visual} calm={calm} /> : <>
-      <Field geometry={stageData.bamboo} visual={visual} quality={quality} calm={calm} layer="stage" arenaId={arena.id} />
-      <Field geometry={stageData.air} visual={visual} quality={quality} calm={calm} layer="stage" arenaId={arena.id} />
-      <Field geometry={stageData.clouds} visual={visual} quality={quality} calm={calm} layer="stage" arenaId={arena.id} />
-      <Actors geometry={actors} visual={visual} arena={arena} index={i} />
-      {phase === 'arena' && props.arena?.id === arena.id && <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, .02, 0]}
-        onClick={(event) => { if (event.delta < 5) { event.stopPropagation(); visual.current.ripple.copy(event.point); visual.current.rippleAt = visual.current.time; } }}>
-        <circleGeometry args={[20, 64]} /><meshBasicMaterial transparent opacity={0} depthWrite={false} side={THREE.DoubleSide} />
-      </mesh>}
-      {[-1.3, 1.3].map((x) => <mesh key={x} position={[x, 1.15, 0]} raycast={phase === 'arena' && props.arena?.id === arena.id ? THREE.Mesh.prototype.raycast : () => {}}
-        onClick={(event) => { if (event.delta < 5) { event.stopPropagation(); props.onToggleSparring(); } }}>
-        <capsuleGeometry args={[.43, 1.5, 4, 8]} /><meshBasicMaterial transparent opacity={0} depthWrite={false} />
-      </mesh>)}
-      </>}
-    </group>)}
+    {activeArena && <group key={`stage-${activeArena.id}`} position={[activeArena.x, activeArena.elevation + .2, activeArena.z]} rotation={[0, activeArena.id === 'kendo' ? Math.PI : activeArena.angle, 0]}>
+      {activeArena.id === 'kendo' ? <KendoFilm visual={visual} shot={props.kendoShot ?? 0} paused={calm || !!props.kendoPaused} />
+        : activeArena.id === 'sumo' ? <SumoFilm visual={visual} calm={calm} />
+        : activeArena.id === 'boxing' ? <BoxingFilm visual={visual} calm={calm} />
+        : <MartialFilm id={activeArena.id} visual={visual} calm={calm} />}
+    </group>}
   </>;
 }
 
@@ -379,9 +376,9 @@ export default function MountainWorld(props: Props) {
       wheelIntent.current += -e.deltaY;
       if (wheelIntent.current > 100) { props.onEnter(hovered.current); wheelIntent.current = 0; }
     }}>
-    <Canvas frameloop={props.phase === 'game' ? 'never' : props.phase === 'welcome' ? 'demand' : 'always'} camera={{ position: WELCOME_EYE, fov: 44, near: .1, far: 1500 }} dpr={[1, 1.5]} gl={{ antialias: true, alpha: false, powerPreference: 'high-performance' }}
-      fallback={<span>此浏览器无法显示三维画布 / Canvas unavailable</span>} onCreated={({ gl }) => {
-        gl.setClearColor('#e9ecdf');
+    <Canvas frameloop={props.phase === 'game' || props.suspended ? 'never' : props.phase === 'welcome' ? 'demand' : 'always'} camera={{ position: WELCOME_EYE, fov: 44, near: .1, far: 1500 }} dpr={[1, 1.25]} gl={{ antialias: false, alpha: false, powerPreference: 'high-performance' }}
+      fallback={<span>此瀏覽器無法顯示三維畫布 / Canvas unavailable</span>} onCreated={({ gl }) => {
+        gl.setClearColor('#fdfcf5');
         gl.debug.onShaderError = (webgl, program, vertex, fragment) => props.onError([
           'Particle shader failed to compile', webgl.getShaderInfoLog(vertex), webgl.getShaderInfoLog(fragment), webgl.getProgramInfoLog(program),
         ].filter(Boolean).join('\n'));

@@ -30,8 +30,8 @@ export function ArrivalMist({ visual, calm }: { visual: MutableRefObject<{ arriv
         float distanceFromCenter=length(vec2(q.x*.82,q.y*1.05));
         float rim=smoothstep(uOpen*2.1-.10,uOpen*2.1+.24,distanceFromCenter+(billow-.5)*.45);
         float alpha=mix(1.,rim,smoothstep(0.,.18,uOpen))*(1.-smoothstep(.70,1.,uOpen));
-        vec3 paper=vec3(.914,.925,.875);
-        vec3 sage=vec3(.70,.76,.65);
+        vec3 paper=vec3(.992,.988,.961);
+        vec3 sage=vec3(.82,.85,.78);
         float shade=smoothstep(.23,.80,n)*.40+billow*.07;
         vec3 col=mix(paper,sage,shade);
         col+=vec3(.018,.016,.009)*(1.-length(q)*.28);

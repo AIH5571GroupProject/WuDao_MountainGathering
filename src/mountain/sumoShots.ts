@@ -2,11 +2,11 @@ import type { MountainArena } from './model';
 import { filmWorldPoint } from './filmWorldPoint';
 
 export const sumoShots = [
-  { title: '土俵', en: 'The ring', caption: '沿屋形中轴缓缓靠近，土俵在檐下显露。', captionEn: 'Follow the pavilion’s axis as the ring comes into view beneath the eaves.', duration: 7500,
+  { title: '土俵', en: 'The ring', caption: '沿屋形中軸緩緩靠近，土俵在簷下顯露。', captionEn: 'Follow the pavilion’s axis as the ring comes into view beneath the eaves.', duration: 7500,
     eye: [0, 2.45, 19.2], target: [0, 3.4, 0] },
-  { title: '撒盐', en: 'Salt ritual', caption: '两位力士先后撒盐，静候盐粒落在土俵上。', captionEn: 'The wrestlers take turns casting salt and let it settle on the ring.', duration: 6500,
+  { title: '撒鹽', en: 'Salt ritual', caption: '兩位力士先後撒鹽，靜候鹽粒落在土俵上。', captionEn: 'The wrestlers take turns casting salt and let it settle on the ring.', duration: 6500,
     eye: [0, 2.7, 10], target: [0, 1.6, 0] },
-  { title: '仕切', en: 'Ready position', caption: '两人隔着仕切线沉身相对，比赛尚未开始。', captionEn: 'Across the starting lines, both wrestlers crouch and wait.', duration: 0,
+  { title: '仕切', en: 'Ready position', caption: '兩人隔著仕切線沉身相對，比賽尚未開始。', captionEn: 'Across the starting lines, both wrestlers crouch and wait.', duration: 0,
     eye: [-4.6, 2.2, 4.2], target: [.3, 1.05, -.2] },
 ] as const;
 
