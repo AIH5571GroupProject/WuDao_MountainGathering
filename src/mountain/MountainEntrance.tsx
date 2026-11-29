@@ -25,9 +25,10 @@ type Props = {
   onLanguage: () => void;
   onSound: () => void;
   onEnter: () => void;
+  showSound?: boolean;
 };
 
-export function MountainEntrance({ language, sound, calm, ready, departure, onLanguage, onSound, onEnter }: Props) {
+export function MountainEntrance({ language, sound, calm, ready, departure, onLanguage, onSound, onEnter, showSound = true }: Props) {
   const scroll = useRef<HTMLElement>(null);
   const cursor = useRef<HTMLSpanElement>(null);
   const travel = useRef({ position: 0, target: 0, frame: 0, previous: 0 });
@@ -151,10 +152,10 @@ export function MountainEntrance({ language, sound, calm, ready, departure, onLa
             <div><span>武道山集</span><small lang="en">WUDAO · MOUNTAIN GATHERING</small></div>
           </div>
           <div className="entrance-controls">
-            <button className="entrance-sound" type="button" aria-pressed={sound} onClick={onSound}>
+            {showSound && <button className="entrance-sound" type="button" aria-pressed={sound} onClick={onSound}>
               <img src={asset('creek-sound.svg')} alt="" width="14" height="14" />
               <span>{sound ? (zh ? '音軌預留' : 'Audio reserved') : (zh ? '聲音關閉' : 'Sound off')}</span>
-            </button>
+            </button>}
             <button className="entrance-language" type="button" aria-label={zh ? '切換為英文' : 'Switch to Traditional Chinese'} onClick={onLanguage}>
               <span data-current={zh}>繁</span><span>/</span><span data-current={!zh}>EN</span>
             </button>

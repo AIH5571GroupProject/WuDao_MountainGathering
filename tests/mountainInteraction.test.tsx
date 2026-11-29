@@ -67,9 +67,8 @@ describe('mountain journey UI (renderer boundary mocked)', () => {
       expect(renderer.props!.command.id).toBe(a.id);
       expect(renderer.props!.arena?.id).toBe(a.id);
       act(() => renderer.props!.onArrive(a.id));
-      const hasFilm = a.id === 'kendo' || a.id === 'sumo' || a.id === 'boxing';
-      expect(container.querySelector('main')?.getAttribute('data-phase')).toBe(hasFilm ? 'details' : 'arena');
-      expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(hasFilm ? a.cn : a.place);
+      expect(container.querySelector('main')?.getAttribute('data-phase')).toBe('details');
+      expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(a.cn);
     }
     expect(screen.getByLabelText('已寻访 6/6')).toBeTruthy();
     expect(JSON.parse(localStorage.getItem('wudao:mountain-visits:v1')!)).toHaveLength(6);
@@ -163,21 +162,30 @@ describe('mountain journey UI (renderer boundary mocked)', () => {
     expect(container.querySelector('main')?.getAttribute('data-phase')).toBe('details');
     expect(screen.getByLabelText('已寻访 1/6')).toBeTruthy();
   });
-  it('opens a full page, returns to the encounter, then zooms out to the mountain', async () => {
+  it.each(['shaolin', 'wingchun', 'taekwondo'] as const)('keeps the three-step guide after %s scenes and returns from the game', async (id) => {
+    arenaExperiences[id].entry = { kind: 'react', load: async () => ({ default: ({ onExit }) => <button onClick={onExit}>Exit chapter project</button> }) };
     const { container } = await open();
-    fireEvent.click(nav().getByRole('button', { name: /咏春/ }));
-    act(() => renderer.props!.onArrive('wingchun'));
-    fireEvent.click(screen.getByRole('button', { name: /进入篇章/ }));
-    expect(container.querySelector('main')?.getAttribute('data-phase')).toBe('opening');
-    expect(renderer.props!.command.kind).toBe('chapter');
-    act(() => renderer.props!.onChapter());
-    expect(screen.getByRole('region', { name: '咏春' })).toBeTruthy();
+    const arena = mountainArenas.find(a => a.id === id)!;
+    fireEvent.click(nav().getByRole('button', { name: new RegExp(arena.cn) }));
+    act(() => renderer.props!.onArrive(id));
+    act(() => renderer.props!.onFilmShotEnd(0));
+    act(() => renderer.props!.onFilmShotReady(1));
+    act(() => renderer.props!.onFilmShotEnd(1));
+    const guide = screen.getByRole('button', { name: '查看本章导览' }) as HTMLButtonElement;
+    expect(guide.disabled).toBe(true);
+    act(() => renderer.props!.onFilmShotReady(2));
+    fireEvent.click(guide);
     expect(container.querySelector('.full-story')).toBeTruthy();
+    expect(container.querySelectorAll('.chapter-guide-steps article')).toHaveLength(3);
+    fireEvent.click(screen.getByRole('button', { name: /进入体验/ }));
+    act(() => renderer.props!.onChapter());
+    fireEvent.click(await screen.findByRole('button', { name: 'Exit chapter project' }));
+    act(() => renderer.props!.onChapter());
+    expect(document.activeElement?.id).toBe('chapter-guide-enter');
     fireEvent.keyDown(window, { key: 'Escape' });
-    expect(container.querySelector('main')?.getAttribute('data-phase')).toBe('closing');
-    act(() => renderer.props!.onEncounter());
-    expect(container.querySelector('main')?.getAttribute('data-phase')).toBe('arena');
-    act(() => renderer.props!.onPullBack());
+    expect(container.querySelector('.full-story')).toBeNull();
+    expect(screen.getByRole('button', { name: '查看本章导览' })).toBeTruthy();
+    fireEvent.keyDown(window, { key: 'Escape' });
     expect(container.querySelector('main')?.getAttribute('data-phase')).toBe('returning');
     expect(renderer.props!.command.kind).toBe('return');
     act(() => renderer.props!.onOverview());
@@ -193,25 +201,26 @@ describe('mountain journey UI (renderer boundary mocked)', () => {
     fireEvent.keyDown(window, { key: '3' });
     expect(renderer.props!.command.id).toBe('taekwondo');
     act(() => renderer.props!.onArrive('taekwondo'));
-    fireEvent.click(screen.getByRole('button', { name: /暂停切磋/ }));
-    expect(renderer.props!.sparring).toBe(false);
-    act(() => renderer.props!.onToggleSparring());
-    expect(renderer.props!.sparring).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: '继续画卷', exact: true }));
+    expect(renderer.props!.filmPaused).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: '暂停画卷', exact: true }));
+    expect(renderer.props!.filmPaused).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Switch language' }));
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Cloudstone Terrace');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Taekwondo');
   });
-  it('emits reserved sound events without claiming that an audio file is playing', async () => {
+  it('keeps reserved audio disabled and hides the unavailable audio control', async () => {
     await open();
     const events: CustomEvent[] = [];
     const listen = (event: Event) => events.push(event as CustomEvent);
     window.addEventListener('wudao:audio', listen);
-    fireEvent.click(screen.getByRole('button', { name: '声音关闭' }));
+    expect(screen.queryByRole('button', { name: '声音关闭' })).toBeNull();
+    expect(screen.queryByText('音轨预留')).toBeNull();
     act(() => renderer.props!.onHover('shaolin'));
     fireEvent.click(nav().getByRole('button', { name: /少林/ }));
     act(() => renderer.props!.onArrive('shaolin'));
     act(() => renderer.props!.onPullBack());
-    expect(events.map((e) => e.detail.kind)).toEqual(['enabled', 'near', 'enter', 'leave']);
-    expect(events.every((e) => e.detail.enabled)).toBe(true);
+    expect(events.map((e) => e.detail.kind)).toEqual(['near', 'enter', 'leave']);
+    expect(events.every((e) => !e.detail.enabled)).toBe(true);
     window.removeEventListener('wudao:audio', listen);
   });
   it('keeps arena introductions usable if the 3D renderer fails', async () => {

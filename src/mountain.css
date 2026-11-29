@@ -247,7 +247,135 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset
 .phase-overview .scene-intro{top:17%;width:245px;animation:soft-in 1.3s both}.phase-overview .scene-intro h1{font-size:clamp(28px,2.8vw,42px)}
 .phase-overview .camera-tools,.phase-overview .mountain-footer,.phase-overview .view-settings{animation:soft-in 1.1s both}
 
+/* One paper surface and reserved rows for chapter controls and global navigation. */
+.mountain-experience { --nav-space: 112px; --chapter-top: 106px; }
+.mountain-header { z-index: 40; background: linear-gradient(var(--paper), #e9ecdfeb 70%, transparent); }
+.mountain-footer { z-index: 35; bottom: 16px; }
+.mountain-footer.in-story { opacity: 1; }
+.mountain-footer nav { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.mountain-footer nav button:last-child { background: none; border-left: 0; }
+.mountain-footer nav button:last-child::after { content: none; display: none; }
+.mountain-footer nav button { min-height: 52px; color: var(--ink); }
+.mountain-footer nav button.active { background: #d9dfcb; color: #594330; }
+.mountain-footer nav button:hover { background: #e0e5d5; }
+.mountain-footer nav button.active::before { background: #594330; height: 3px; }
+.mountain-footer nav button small, .mountain-footer nav em { color: #56664c; }
+.sumo-preparation, .kendo-preparation {
+  z-index: 25; --film-top: 172px; --film-bottom: calc(var(--nav-space) + 150px);
+}
+.sumo-film-title, .kendo-heading {
+  top: var(--chapter-top); left: var(--film-side, var(--film-inset));
+  right: var(--film-side, var(--film-inset)); bottom: auto;
+  display: flex; align-items: center; gap: 22px;
+  padding: 8px 0; background: var(--paper); border: 0;
+}
+.sumo-film-title h1, .kendo-heading h1 { font-size: 28px; margin: 0; letter-spacing: .12em; }
+.sumo-film-title button { margin-left: auto; }
+.sumo-film-title .overline, .kendo-heading .overline { font-size: 10px; }
+.kendo-heading p:last-child { margin: 0 0 0 auto; }
+.kendo-heading, .sumo-film-title { pointer-events: auto; }
+.sumo-film-frame, .kendo-frame { bottom: calc(var(--nav-space) + 150px); box-shadow: none; }
+.sumo-film-rail, .kendo-rail {
+  bottom: var(--nav-space); min-height: 122px; max-height: 150px; overflow-y: auto;
+  background: #f1eee2f5; border: 1px solid #95806666;
+}
+.sumo-preparation[data-arena="boxing"] .sumo-film-title { background: var(--paper); }
+.is-boxing-film .mountain-canvas, .is-sumo-film .mountain-canvas, .is-kendo-film .mountain-canvas { filter: none; opacity: 1; }
+.is-shaolin-film .mountain-canvas, .is-wingchun-film .mountain-canvas, .is-taekwondo-film .mountain-canvas { filter: none; opacity: 1; }
+.is-boxing-film .paper-edges { background: linear-gradient(var(--paper), #e9ecdf66 22%, transparent 45% 65%, var(--paper)); }
+.kendo-frame-title { top: 182px; }
+.kendo-caption { min-height: 40px; }
+.kendo-controls button { min-height: 44px; border-radius: 3px; }
+.game-portal { --control-paper:#f1eee2; --control-ink:#3f392d; --control-wood:#594330; --control-border:#958066; }
+.game-toolbar { background: var(--control-paper); color: var(--control-ink); }
+.game-toolbar .game-toolbar-title { display: block; text-align: right; }
+.game-toolbar button { border: 1px solid var(--control-border); padding: 8px 14px; border-radius: 3px; }
+.phase-overview .scene-intro:lang(en) { width: 320px; }
+.phase-overview .scene-intro:lang(en) h1 { font-size: clamp(26px, 2.2vw, 36px); letter-spacing: 0; line-height: 1.3; }
+.view-settings { gap: 8px; padding: 8px; background: #f1eee2ed; border: 1px solid var(--line); color: #394c39; }
+.view-settings button { font-size: 12px; min-width: 44px; min-height: 44px; color: #394c39; }
+.view-settings legend { font-size: 12px; padding-top: 14px; }
+.view-settings .calm-button { padding-inline: 8px !important; }
+.camera-tools button { min-width: 44px; min-height: 44px; color: #394c39; }
+.header-actions .language-button { min-width: 64px; min-height: 44px; }
+.chapter-guide { max-width: 960px; margin: 28px auto 0; text-align: center; }
+.chapter-guide h3 { font: 400 21px/1.7 var(--serif); margin: 12px auto 24px; max-width: 40ch; }
+.chapter-guide-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; text-align: left; }
+.chapter-guide-steps article { padding: 20px; border-top: 1px solid #958066; background: #f1eee2; }
+.chapter-guide-steps article>span { font: 12px Georgia, serif; color: #76543b; }
+.chapter-guide-steps h4 { font: 400 20px/1.4 var(--serif); margin: 12px 0; }
+.chapter-guide-steps p, .chapter-source { font: 14px/1.8 var(--serif); color: #465940; }
+.chapter-source { max-width: 80ch; margin: 22px auto 8px; font-size: 12px; }
+.full-story { padding-bottom: 160px; }
+.story-heading h1 { font-size: clamp(36px, 5vw, 58px); margin-block: 16px; }
+.story-heading h2 { margin: 18px auto; }
+@media (max-width: 760px) {
+  .mountain-experience { --nav-space: 160px; --chapter-top: 84px; }
+  .mountain-header { padding: 14px 16px; gap: 12px; }
+  .brand-button strong { font-size: 15px; }
+  .brand-button small { font-size: 7px; letter-spacing: .08em; }
+  .header-actions { gap: 10px; }
+  .header-mantra { display: none; }
+  .visit-counter { display: none; }
+  .mountain-footer, .mountain-footer.in-story { inset: auto 12px 10px; display: block !important; }
+  .mountain-footer .footer-top { display: none; }
+  .mountain-footer nav { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 4px; padding-top: 6px; background: #e9ecdfed; }
+  .mountain-footer nav button { min-height: 48px; padding: 4px 8px; gap: 6px; border: 0; }
+  .mountain-footer nav span { font-size: 15px; letter-spacing: .05em; }
+  .mountain-footer nav em { margin-top: 3px; font-size: 10px; letter-spacing: 0; }
+  .mountain-footer nav i { display: none; }
+  .mountain-marker { display: none; }
+  .phase-overview .scene-intro, .is-close .scene-intro { top: 96px; left: 18px; width: calc(100% - 36px); }
+  .phase-overview .scene-intro:lang(en) { width: calc(100% - 36px); }
+  .scene-intro h1, .is-close .scene-intro h1 { font-size: 28px; margin: 8px 0; }
+  .scene-intro .intro-copy { display: none; }
+  .scene-intro .text-link { margin-top: 8px; }
+  .camera-tools { top: auto; bottom: 144px; right: 16px; flex-direction: row; padding: 2px; gap: 0; }
+  .camera-tools>i { display: none; }
+  .camera-tools button.home-tool { margin: 0; border: 0; padding: 0; height: 44px; }
+  .view-settings { left: 16px; bottom: 198px; gap: 0; }
+  .view-settings fieldset { gap: 0; }
+  .view-settings legend { margin-right: 4px; }
+  .view-settings .calm-button { position: absolute; top: calc(100% + 10px); left: 0; background: #f1eee2; padding: 8px !important; border: 1px solid var(--line); }
+  .explore-cue { display: none; }
+  .encounter-controls { bottom: 208px; white-space: normal; width: 90%; }
+  .encounter-controls p { font-size: 17px; }
+  .encounter-controls small { display: none; }
+  .phase-arena .view-settings { display: none; }
+  .exploration-help { bottom: 140px; left: 16px; right: 16px; max-width: none; }
+  .sumo-preparation, .kendo-preparation { --film-top: 150px; --film-bottom: 350px; --film-side: 14px; --film-inset: 14px; }
+  .sumo-film-title, .kendo-heading { gap: 10px; flex-wrap: wrap; }
+  .sumo-film-title h1, .kendo-heading h1 { font-size: 24px; }
+  .sumo-film-title .overline, .kendo-heading .overline { font-size: 9px; }
+  .sumo-film-title button { min-height: 40px; padding: 6px 10px; font-size: 12px; }
+  .sumo-film-rail, .kendo-rail { bottom: var(--nav-space); max-height: 212px; min-height: 190px; }
+  .sumo-film-frame, .kendo-frame { bottom: 374px; }
+  .sumo-film-actions { gap: 6px; }
+  .sumo-film-shots { flex-wrap: nowrap; width: 100%; }
+  .sumo-film-shots button { flex: 1; }
+  .sumo-film-copy p { font-size: 12px; }
+  .kendo-heading p:last-child { display: none; }
+  .kendo-frame-title { top: 158px; }
+  .kendo-controls button { font-size: 12px; }
+  .chapter-guide-steps { grid-template-columns: 1fr; gap: 10px; }
+  .full-story { padding: 134px 20px 160px; }
+  .story-close { top: 90px; }
+  .game-toolbar { gap: 10px; padding-inline: 12px; }
+  .game-toolbar .game-toolbar-title { font-size: 12px; }
+}
+@media (max-height: 560px) {
+  .mountain-welcome { justify-content: flex-start; padding: 90px 20px 24px; overflow-y: auto; }
+  .mountain-welcome h1 { font-size: 38px; margin: 12px 0; }
+  .mountain-welcome .overline { font-size: 9px; }
+  .welcome-rule { height: 16px; flex-shrink: 0; margin: 12px; }
+  .welcome-invitation { margin-bottom: 12px; }
+  .mountain-enter { flex-shrink: 0; min-height: 48px; }
+}
+
 .mountain-marker button{backdrop-filter:none}
 
 .experience-module{position:absolute;inset:62px 0 36px;overflow:auto;background:var(--paper);color:var(--ink)}
 .experience-module>p{margin:15vh auto;text-align:center}
+
+/* Print figures must never be cut by full-screen CRT scanlines. Kendo retains its own treatment. */
+:is(.is-shaolin-film,.is-wingchun-film,.is-taekwondo-film,.is-boxing-film) .crt-glass { display:none; }

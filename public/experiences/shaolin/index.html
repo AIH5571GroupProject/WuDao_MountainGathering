@@ -486,6 +486,8 @@ details.sources p{margin:8px 0 0;font-family:Georgia,var(--serif)}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
+<link rel="stylesheet" href="../embedded.css">
+<script src="../embedded.js" defer></script>
 </head>
 <body>
 <div class="grain"></div><div class="crt"></div>
@@ -1505,6 +1507,7 @@ function renderChainBriefSVG(){
 function openSettlement(victory){
   if(isSettled)return;
   isSettled=true;
+  document.getElementById("arenaStage").classList.toggle("is-complete",!!victory);
   battleActive=false;
   clearInterval(timerInterval);
   document.getElementById('warnBox').classList.add('hidden');
@@ -1621,6 +1624,7 @@ function triggerSkill(idx){
 }
 
 function resetArena(showIntro){
+  document.getElementById("arenaStage").classList.remove("is-complete");
   clearInterval(timerInterval);
   clearTimeout(settleTimeout);
   fogLevel=100;stanceLevel=80;usedFirstFour={};moveSequence=[];
