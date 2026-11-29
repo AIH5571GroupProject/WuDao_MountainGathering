@@ -1,6 +1,6 @@
 import { BufferGeometry, Color, Float32BufferAttribute, Points, ShaderMaterial, type FogExp2, type Vector3 } from 'three';
 import { smoothstep } from './model';
-import { creekCenter, creekWidth, entranceGround, summitGrassHeight } from './entranceLandscape';
+import { creekCenter, creekWidth, entranceGround, meadowEdge, summitGrassHeight } from './entranceLandscape';
 
 const vertex = /* glsl */ `
   attribute vec2 aSizeSeed;
@@ -58,15 +58,16 @@ function seededRange(seed: number): Range {
 }
 
 const palette = (hex: string[]) => hex.map(value => new Color(value));
-const canopyColors = palette(['#1E3618', '#2F5222', '#3E6B29', '#4F7E2F', '#638F34']);
-const bambooColors = palette(['#DCE0DA', '#C5CBC3', '#A4ADA4', '#7C877E']);
-const mossColors = palette(['#364419', '#4E5D20', '#647326', '#7D8A2E', '#969E36']);
-const creekColors = palette(['#334E4B', '#4D726E', '#638C85', '#7CA39B', '#9BBAB0']);
-const grassColors = palette(['#556522', '#6E7F2C', '#859735', '#9CAE3F', '#B4C24C']);
-const woodColors = palette(['#6E5340', '#8C6C54', '#A38267']);
-const treeColors = palette(['#718B4E', '#8FA862', '#A8BF74', '#C2D48A']);
-const terracotta = new Color('#C47B68');
-const gold = new Color('#F5D37E');
+const canopyColors = palette(['#454F38', '#566447', '#657352', '#788467', '#899476']);
+const bambooColors = palette(['#C1C3A8', '#ACB09A', '#979C86', '#7C846F']);
+const mossColors = palette(['#59634A', '#6B7551', '#7B845A', '#8D956B', '#A3A97D']);
+const creekColors = palette(['#526660', '#627971', '#748A80', '#8D9D90', '#ABB7A5']);
+const grassColors = palette(['#869267', '#9BA575', '#B0B584', '#C4C898', '#DBD9A8']);
+const sunlitGrass = palette(['#CBC89C', '#DFD7AC', '#E7DCAC', '#EEE4B9']);
+const woodColors = palette(['#817660', '#9B8B70', '#AF9E7F']);
+const treeColors = palette(['#829065', '#98A477', '#ACB685', '#C7CD9D', '#E0DDB0']);
+const terracotta = new Color('#BEAA83');
+const gold = new Color('#E9CF91');
 const pick = (colors: Color[], random: Range) => colors[Math.floor(random(0, colors.length))];
 
 class PointField {
@@ -142,19 +143,20 @@ function bambooStands(fog: FogExp2) {
       }
     }
   }
-  return stems.build(fog, .038, .76);
+  return stems.build(fog, .038, .93);
 }
 
-function forestFloor(fog: FogExp2) {
-  const random = seededRange(83093), banks = new PointField(), stream = new PointField();
+function entranceFloor(fog: FogExp2) {
+  const random = seededRange(83093), groundPoints = new PointField(), stream = new PointField();
   for (let i = 0; i < 40500; i++) {
-    const z = random(-79, 21), side = i % 2 ? 1 : -1;
+    const z = random(-88, 21), side = i % 2 ? 1 : -1;
     const x = creekCenter(z) + side * (creekWidth(z) + .08 + random(0, 1) ** 1.42 * 32);
-    const ground = entranceGround(x, z);
+    const ground = summitGrassHeight(x, z);
     const mound = Math.cos(z * .44 + x * .88) * Math.sin(x * .60 - z * .35) * .38;
     const y = ground + mound + random(-.68, .77) * random(.25, 1);
     const color = mossColors[Math.floor(random(0, 4) + (mound > .09 ? 1 : 0))];
-    banks.add(x, y, z, .20 + random(0, 1) ** 1.8 * .65, random(0, 1), color);
+    const size = .20 + random(0, 1) ** 1.8 * .65, seed = random(0, 1);
+    if (seed >= meadowEdge(x, z)) groundPoints.add(x, y, z, size, seed, color);
   }
   for (let i = 0; i < 12800; i++) {
     const z = random(-69, 21), width = creekWidth(z);
@@ -166,19 +168,20 @@ function forestFloor(fog: FogExp2) {
     const color = creekColors[Math.floor(random(0, 4) + (Math.abs(cross) < .65 ? 1 : 0))];
     stream.add(x, y, z, .13 + random(0, 1) ** 1.6 * .26, random(0, 1), color);
   }
-  return { banks: banks.build(fog, .09, .85), stream: stream.build(fog, .13, .76) };
-}
-
-function summitGrass(fog: FogExp2) {
-  const random = seededRange(49007);
-  const grass = new PointField();
   for (let i = 0; i < 28200; i++) {
-    const z = random(-136, -78), x = random(-37, 38);
+    const z = random(-136, -64), x = random(-37, 38);
+    const seed = random(0, 1);
+    if (seed > meadowEdge(x, z)) continue;
     const y = summitGrassHeight(x, z) + random(.01, .52) * random(.33, 1);
     const size = .24 + random(0, 1) ** 1.4 * .73;
-    grass.add(x, y, z, size, random(0, 1), pick(grassColors, random));
+    const litPatch = Math.cos(x * .39 + z * .32) * Math.sin(x * .22 - z * .47);
+    const color = pick(litPatch > .36 ? sunlitGrass : grassColors, random);
+    groundPoints.add(x, y, z, size, seed, color);
   }
-  return grass.build(fog, .072, .30);
+  const ground = groundPoints.build(fog, .09, .87);
+  // The near bank should cover the far meadow wherever they overlap in perspective.
+  ground.material.depthWrite = true;
+  return { ground, stream: stream.build(fog, .13, .76) };
 }
 
 function summitTree(fog: FogExp2) {
@@ -227,32 +230,35 @@ function fireflies(fog: FogExp2) {
 
 export function makeEntranceScenery(fog: FogExp2) {
   const leaves = forestCanopy(fog), stems = bambooStands(fog);
-  const { banks, stream } = forestFloor(fog);
-  const grass = summitGrass(fog), { branches, crown } = summitTree(fog);
+  const { ground, stream } = entranceFloor(fog);
+  const { branches, crown } = summitTree(fog);
   const glow = fireflies(fog);
-  const forest = [banks, stream, stems, leaves], summit = [grass, branches, crown];
-  const particles = [...forest, ...summit, glow];
+  const forest = [stems, leaves], summitTreeParts = [branches, crown];
+  const particles = [ground, stream, ...forest, ...summitTreeParts, glow];
   particles.forEach((object, index) => { object.renderOrder = index + 1; });
   return {
     objects: particles,
     resize(pixelScale: number) {
       for (const object of particles) object.material.uniforms.uPixelScale.value = pixelScale;
     },
-    animate(time: number, progress: number, deepForest: number, cameraPosition: Vector3) {
-      const forestWeight = 1 - smoothstep(.70, .86, progress);
-      const summitWeight = smoothstep(.67, .86, progress);
+    animate(time: number, progress: number, deepForest: number, clearingLight: number, cameraPosition: Vector3) {
+      const forestWeight = 1 - smoothstep(.75, .85, progress);
+      const treeWeight = smoothstep(.84, .95, progress);
+      const light = 1 - deepForest * .09 + clearingLight * .08;
       for (const object of particles) {
         object.material.uniforms.uTime.value = time;
         object.material.uniforms.uFogDensity.value = fog.density;
       }
+      ground.material.uniforms.uLight.value = light;
+      stream.material.uniforms.uLight.value = light;
       for (const object of forest) {
         object.visible = forestWeight > 0;
         object.material.uniforms.uOpacity.value = .97 * forestWeight;
-        object.material.uniforms.uLight.value = 1 - deepForest * .19;
+        object.material.uniforms.uLight.value = light;
       }
-      for (const object of summit) {
-        object.visible = summitWeight > 0;
-        object.material.uniforms.uOpacity.value = .97 * summitWeight;
+      for (const object of summitTreeParts) {
+        object.visible = treeWeight > 0;
+        object.material.uniforms.uOpacity.value = .97 * treeWeight;
       }
       const fireflyWeight = smoothstep(.34, .48, progress) * (1 - smoothstep(.66, .77, progress));
       glow.visible = fireflyWeight > 0;

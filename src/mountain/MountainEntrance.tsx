@@ -142,7 +142,8 @@ export function MountainEntrance({ language, sound, calm, ready, departure, onLa
   return <section ref={scroll} className="entrance-scroll" lang={zh ? 'zh-Hant' : 'en'}
     data-keyframe={active + 1} aria-label={zh ? '武道山集入口' : 'WuDao entrance'} aria-hidden={leaving || undefined} inert={leaving}
     onScroll={event => updateScroll(event.currentTarget)} onWheel={dismissWheelHint} onPointerMove={moveCursor} onPointerLeave={hideCursor}
-    style={{ opacity: leaving ? 1 - smoothstep(.03, calm ? .8 : .56, departure) : 1 }}>
+    style={{ '--entry-light': `${smoothstep(.69, .835, progress) * 100}%`,
+      opacity: leaving ? 1 - smoothstep(.03, calm ? .8 : .56, departure) : 1 } as CSSProperties}>
     <div className="entrance-track">
       <div className="entrance-frame">
         <Suspense fallback={null}><EntranceParticles progress={progress} calm={calm} /></Suspense>

@@ -11,9 +11,9 @@ const route = new CatmullRomCurve3([
   new Vector3(.85, 10.2, -63), new Vector3(.7, 14.3, -79), new Vector3(0, 16.1, -93),
 ]);
 
-const creekAir = new Color('#121E18');
-const forestAir = new Color('#0C140D');
-const summitAir = new Color('#647A86');
+const creekAir = new Color('#626B56');
+const forestAir = new Color('#515B4A');
+const summitAir = new Color('#EDE3BD');
 
 export default function EntranceParticles({ progress, calm }: { progress: number; calm: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -48,21 +48,22 @@ export default function EntranceParticles({ progress, calm }: { progress: number
       speed += (speedTarget - speed) * (1 - Math.exp(-delta * 8));
       wind += delta * (1 + speed * 1.6);
       const forest = smoothstep(.25, .48, value) * (1 - smoothstep(.67, .83, value));
-      const summit = smoothstep(.69, .86, value);
-      fog.color.copy(creekAir).lerp(forestAir, forest).lerp(summitAir, summit);
-      fog.density = .035 + forest * .019 - summit * .020;
+      const clearingLight = smoothstep(.62, .93, value);
+      fog.color.copy(creekAir).lerp(forestAir, forest).lerp(summitAir, clearingLight);
+      fog.density = .040 + forest * .009 - clearingLight * .018;
 
       if (value !== lastProgress || delta === 0) {
         route.getPoint(value, position);
         route.getTangent(value, direction);
-        const pitch = -.12 + direction.y * .71;
+        const streamView = 1 - smoothstep(0, .23, value);
+        const pitch = -.12 + direction.y * .71 - streamView * .035;
         camera.position.copy(position);
-        camera.position.y += .62 + Math.sin(value * Math.PI) * .40;
+        camera.position.y += .62 + Math.sin(value * Math.PI) * .40 - streamView * .65;
         camera.lookAt(position.x + direction.x * 3.8, camera.position.y + pitch * 6, position.z - 6);
       }
       lastProgress = value;
-      atmosphere.animate(value, forest);
-      scenery.animate(wind, value, forest, camera.position);
+      atmosphere.animate(forest, clearingLight);
+      scenery.animate(wind, value, forest, clearingLight, camera.position);
       renderer.render(scene, camera);
     };
     redraw.current = () => render(0);

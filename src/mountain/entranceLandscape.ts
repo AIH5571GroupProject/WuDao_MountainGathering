@@ -18,6 +18,7 @@ function trailHeight(z: number) {
 export const creekCenter = (z: number) => .70 * Math.sin(z * .115) + .24 * Math.sin(z * .29);
 export const creekWidth = (z: number) => (1.26 + .34 * Math.sin(z * .22) + .23 * Math.cos(z * .53))
   * smoothstep(-71, -53, z);
+export const meadowEdge = (x: number, z: number) => smoothstep(64, 89, -z + Math.sin(x * .28) * 2.8);
 
 // This height describes where point clouds form, including the gaps between their layers.
 export function entranceGround(x: number, z: number) {
