@@ -15,13 +15,11 @@ const skyVertex = /* glsl */ `
 const skyFragment = /* glsl */ `
   uniform vec3 uForest;
   uniform vec3 uBeam;
-  uniform vec3 uViolet;
-  uniform vec3 uMauve;
-  uniform vec3 uPeach;
+  uniform vec3 uSky;
   uniform vec3 uHorizon;
   uniform vec3 uGlow;
   uniform float uAspect;
-  uniform float uTwilight;
+  uniform float uClearing;
   uniform float uLight;
   varying vec2 vScreen;
   float shaft(float origin, float slope, float spread) {
@@ -32,23 +30,26 @@ const skyFragment = /* glsl */ `
   }
   void main() {
     float down = 1.0 - vScreen.y;
-    float beams = max(shaft(.25, .46, .025), max(shaft(.32, .48, .015), shaft(.39, .43, .017) * .72));
-    vec3 forest = mix(uForest, uBeam, beams * uLight);
-    vec3 sunset = mix(uViolet, uMauve, smoothstep(0.0, .25, down));
-    sunset = mix(sunset, uPeach, smoothstep(.24, .49, down));
-    sunset = mix(sunset, uHorizon, smoothstep(.47, .61, down));
-    vec2 distanceFromSun = (vScreen - vec2(.27, .472)) * vec2(uAspect, 1.0);
-    float radialGlow = exp(-dot(distanceFromSun, distanceFromSun) * 49.0);
-    sunset = mix(sunset, uGlow, radialGlow * .95);
-    gl_FragColor = vec4(mix(forest, sunset, uTwilight), 1.0);
+    float beams = max(shaft(.27, .43, .037), shaft(.36, .4, .027) * .72);
+    vec2 sun = vec2(mix(.48, .34, uClearing), mix(.44, .55, uClearing));
+    vec2 offset = (vScreen - sun) * vec2(uAspect, 1.0);
+    float glow = exp(-dot(offset, offset) * mix(12.0, 4.0, uClearing));
+    vec3 forest = mix(uForest, uBeam, .054 * smoothstep(.2, 1.0, down) + beams * uLight);
+    vec3 sky = mix(uSky, uHorizon, smoothstep(.04, .69, down) * .73);
+    sky = mix(sky, uGlow, glow * .69);
+    vec3 air = mix(forest, uGlow, glow * uClearing * .24);
+    gl_FragColor = vec4(mix(air, sky, uClearing), 1.0);
     #include <colorspace_fragment>
   }
 `;
 
 const landscapeVertex = /* glsl */ `
+  attribute float aProfile;
+  varying float vProfile;
   varying vec3 vWorld;
   void main() {
     vWorld = position;
+    vProfile = aProfile;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }
 `;
@@ -57,20 +58,27 @@ const slopeFragment = /* glsl */ `
   uniform vec3 uRight;
   uniform float uReveal;
   uniform float uGrass;
+  uniform vec3 uMist;
+  varying float vProfile;
   varying vec3 vWorld;
   void main() {
     float blend = mix(smoothstep(-26.0, 30.0, vWorld.x),
       smoothstep(11.5, 15.3, vWorld.y), uGrass);
-    gl_FragColor = vec4(mix(uLeft, uRight, blend), uReveal);
+    vec3 color = mix(uLeft, uRight, blend);
+    float volume = smoothstep(0.0, .044, vProfile);
+    vec3 ridge = mix(color, uMist, .18 + .48 * smoothstep(.025, .23, vProfile));
+    float grassEdge = smoothstep(74.0, 89.0, -vWorld.z);
+    gl_FragColor = vec4(mix(ridge, color, uGrass), mix(volume, grassEdge, uGrass) * uReveal);
     #include <colorspace_fragment>
   }
 `;
 
 function slope(columns: number, rows: number, sample: (u: number, v: number) => number[], left: string, right: string, grass = false) {
-  const positions: number[] = [], indices: number[] = [];
+  const positions: number[] = [], profiles: number[] = [], indices: number[] = [];
   for (let row = 0; row <= rows; row++) {
     for (let column = 0; column <= columns; column++) {
       positions.push(...sample(column / columns, row / rows));
+      profiles.push(row / rows);
       if (row === rows || column === columns) continue;
       const corner = row * (columns + 1) + column, next = corner + columns + 1;
       indices.push(corner, corner + 1, next, next, corner + 1, next + 1);
@@ -78,12 +86,14 @@ function slope(columns: number, rows: number, sample: (u: number, v: number) => 
   }
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('aProfile', new Float32BufferAttribute(profiles, 1));
   geometry.setIndex(indices);
   const material = new ShaderMaterial({
     vertexShader: landscapeVertex, fragmentShader: slopeFragment, transparent: true,
     depthWrite: false, side: DoubleSide,
     uniforms: {
       uLeft: { value: new Color(left) }, uRight: { value: new Color(right) },
+      uMist: { value: new Color('#EFE7C7') },
       uReveal: { value: 0 }, uGrass: { value: Number(grass) },
     },
   });
@@ -99,24 +109,23 @@ function ridge(layer: number, z: number, left: string, right: string) {
 }
 
 export function makeEntranceAtmosphere() {
-  const creekInk = new Color('#121E18'), forestInk = new Color('#0C140D');
+  const creekInk = new Color('#465141'), forestInk = new Color('#3B4539');
   const sky = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({
     vertexShader: skyVertex, fragmentShader: skyFragment, depthTest: false, depthWrite: false,
     uniforms: {
-      uForest: { value: creekInk.clone() }, uBeam: { value: new Color('#DCE8B8') },
-      uViolet: { value: new Color('#585672') }, uMauve: { value: new Color('#7D6E82') },
-      uPeach: { value: new Color('#E0A393') }, uHorizon: { value: new Color('#F7D79C') },
-      uGlow: { value: new Color('#FFF6D6') }, uAspect: { value: 1.6 }, uTwilight: { value: 0 }, uLight: { value: .09 },
+      uForest: { value: creekInk.clone() }, uBeam: { value: new Color('#E4DCB2') },
+      uSky: { value: new Color('#FAF5DD') }, uHorizon: { value: new Color('#ECDDAD') },
+      uGlow: { value: new Color('#FFFAE4') }, uAspect: { value: 1.6 }, uClearing: { value: 0 }, uLight: { value: .06 },
     },
   }));
   sky.frustumCulled = false;
   sky.renderOrder = -20;
-  const far = ridge(3, -203, '#5C4334', '#647A86');
-  const near = ridge(0, -139, '#3D2F28', '#4C606D');
+  const far = ridge(3, -203, '#C8C5A5', '#BCC5AE');
+  const near = ridge(0, -139, '#ADAF8D', '#ADB9A5');
   const grass = slope(116, 136, (u, v) => {
     const x = (u - .5) * 114, z = -75 - v * 66;
     return [x, summitGrassHeight(x, z) - .07, z];
-  }, '#556522', '#6E7F2C', true);
+  }, '#929E72', '#B9BE8E', true);
   far.renderOrder = -14;
   near.renderOrder = -13;
   grass.renderOrder = -12;
@@ -124,14 +133,14 @@ export function makeEntranceAtmosphere() {
   return {
     objects: [sky, ...land],
     resize(aspect: number) { sky.material.uniforms.uAspect.value = aspect; },
-    animate(progress: number, deepForest: number) {
-      const twilight = smoothstep(.69, .87, progress);
+    animate(deepForest: number, clearingLight: number) {
       sky.material.uniforms.uForest.value.lerpColors(creekInk, forestInk, deepForest);
-      sky.material.uniforms.uTwilight.value = twilight;
-      sky.material.uniforms.uLight.value = .085 + .055 * deepForest;
+      sky.material.uniforms.uClearing.value = clearingLight;
+      sky.material.uniforms.uLight.value = (.056 + .029 * deepForest) * (1 - clearingLight);
+      const reveal = smoothstep(.38, .94, clearingLight);
       for (const object of land) {
-        object.visible = twilight > 0;
-        object.material.uniforms.uReveal.value = twilight;
+        object.visible = reveal > 0;
+        object.material.uniforms.uReveal.value = reveal;
       }
     },
     dispose() {
